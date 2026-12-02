@@ -21,14 +21,14 @@ function InlineNamePrompt({ initialValue, placeholder, onSubmit, onCancel }) {
       />
       <button
         type="button"
-        className="btn btn-icon btn-primary"
+        className="btn btn-icon btn-active-tab"
         title="Confirm"
         onClick={() => value.trim() && onSubmit(value.trim())}
       >
-        <Check size={14} />
+        <Check size={16} />
       </button>
       <button type="button" className="btn btn-icon" title="Cancel" onClick={onCancel}>
-        <X size={14} />
+        <X size={16} />
       </button>
     </div>
   );
@@ -43,15 +43,15 @@ function ProfileActionButtons({
   onOpenExport,
 }) {
   return (
-    <div className="field-row" style={{ gap: 4 }}>
+    <div className="profile-actions-group">
       <button type="button" className="btn btn-icon" title="New Profile" onClick={onStartCreate}>
-        <Plus size={14} />
+        <Plus size={16} />
       </button>
       <button type="button" className="btn btn-icon" title="Duplicate Profile" onClick={onDuplicate}>
-        <Copy size={14} />
+        <Copy size={16} />
       </button>
       <button type="button" className="btn btn-icon" title="Rename Profile" onClick={onStartRename}>
-        <Pencil size={14} />
+        <Pencil size={16} />
       </button>
       <button
         type="button"
@@ -60,10 +60,10 @@ function ProfileActionButtons({
         disabled={!canDelete}
         onClick={onDelete}
       >
-        <Trash2 size={14} />
+        <Trash2 size={16} />
       </button>
       <button type="button" className="btn btn-icon" title="OBS Links & Export" onClick={onOpenExport}>
-        <Share2 size={14} />
+        <Share2 size={16} />
       </button>
     </div>
   );
@@ -79,7 +79,7 @@ function ProfileSelectControls({
   onToggleInstant,
 }) {
   return (
-    <>
+    <div className="profile-primary-group">
       <select
         aria-label="Active Profile"
         className="profile-select"
@@ -94,18 +94,18 @@ function ProfileSelectControls({
       </select>
       <button
         type="button"
-        className={`btn btn-icon ${instantSwitch ? 'btn-primary' : ''}`}
+        className={`btn btn-icon ${instantSwitch ? 'btn-active-tab' : ''}`}
         title="1-Click Switch & Push Live"
         aria-pressed={instantSwitch}
         onClick={onToggleInstant}
       >
-        <Zap size={14} />
+        <Zap size={16} />
       </button>
       <span className={`status-pill ${isSynced ? 'is-live' : 'is-dirty'}`}>
         <span className="status-dot" />
         {isSynced ? 'LIVE' : 'UNPUSHED'}
       </span>
-    </>
+    </div>
   );
 }
 

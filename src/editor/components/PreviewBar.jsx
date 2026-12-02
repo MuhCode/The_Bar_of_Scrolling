@@ -11,14 +11,17 @@ export function computePreviewHeightPx(profile) {
   const fontPx = profile?.font?.sizePx || 32;
   const vPad = profile?.background?.enabled ? (profile.background.paddingY || 0) * 2 : 12;
   const borderPad = profile?.barBorder?.enabled ? (profile.barBorder.widthPx || 0) * 2 : 0;
-  return Math.max(48, Math.round(fontPx * 1.48 + vPad + borderPad + 10));
+  return Math.max(56, Math.round(fontPx * 1.5 + vPad + borderPad + 12));
 }
 
 function PreviewToolbar({ fontPx, speed, backdrop, collapsed, onBackdrop, onToggleCollapse }) {
   return (
     <div className="preview-toolbar">
-      <span>Draft Preview &middot; {fontPx}px &middot; {speed} px/s</span>
-      <div className="field-row" style={{ gap: 4 }}>
+      <div className="field-row-tight">
+        <span>Draft Preview</span>
+        <span className="readout-mono">{fontPx}px &middot; {speed} px/s</span>
+      </div>
+      <div className="field-row-tight">
         {!collapsed && (
           <div className="segmented">
             {BACKDROPS.map((item) => (
@@ -29,7 +32,7 @@ function PreviewToolbar({ fontPx, speed, backdrop, collapsed, onBackdrop, onTogg
           </div>
         )}
         <button type="button" className="btn btn-icon btn-sm" title={collapsed ? 'Show Preview' : 'Hide Preview'} onClick={onToggleCollapse}>
-          {collapsed ? <Eye size={13} /> : <EyeOff size={13} />}
+          {collapsed ? <Eye size={16} /> : <EyeOff size={16} />}
         </button>
       </div>
     </div>

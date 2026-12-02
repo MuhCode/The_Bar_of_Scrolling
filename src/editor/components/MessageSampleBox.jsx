@@ -13,43 +13,29 @@ export function buildSingleMessageProfile(draftProfile, message) {
   return {
     ...draftProfile,
     randomizeMessages: false,
-    messages: [
-      {
-        ...message,
-        text: safeText,
-        enabled: true,
-        cadenceEvery: 0,
-      },
-    ],
+    messages: [{ ...message, text: safeText, enabled: true, cadenceEvery: 0 }],
   };
 }
 
 function SampleToolbar({ index, backdrop, collapsed, onBackdrop, onToggleCollapse }) {
   return (
     <div className="preview-toolbar">
-      <span>Message #{index + 1} Only &middot; Looping Preview</span>
-      <div className="field-row" style={{ gap: 4 }}>
+      <div className="field-row-tight">
+        <span>Selected Message Preview</span>
+        <span className="readout-mono">#{index + 1}</span>
+      </div>
+      <div className="field-row-tight">
         {!collapsed && (
           <div className="segmented">
             {BACKDROPS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`segmented-btn ${backdrop === item.id ? 'is-active' : ''}`}
-                onClick={() => onBackdrop(item.id)}
-              >
+              <button key={item.id} type="button" className={`segmented-btn ${backdrop === item.id ? 'is-active' : ''}`} onClick={() => onBackdrop(item.id)}>
                 {item.label}
               </button>
             ))}
           </div>
         )}
-        <button
-          type="button"
-          className="btn btn-icon btn-sm"
-          title={collapsed ? 'Show Message Preview' : 'Hide Message Preview'}
-          onClick={onToggleCollapse}
-        >
-          {collapsed ? <Eye size={13} /> : <EyeOff size={13} />}
+        <button type="button" className="btn btn-icon btn-sm" title={collapsed ? 'Show Message Preview' : 'Hide Message Preview'} onClick={onToggleCollapse}>
+          {collapsed ? <Eye size={16} /> : <EyeOff size={16} />}
         </button>
       </div>
     </div>
