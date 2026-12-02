@@ -10,7 +10,6 @@ import {
 } from '../profileActions.js';
 
 const SYNC_CHANNEL = 'obs-ticker-sync';
-const AUTO_PUSH_DELAY_MS = 600;
 const TOAST_DURATION_MS = 1800;
 
 function resolveInitialBundle() {
@@ -83,20 +82,6 @@ function useCrudHandlers(appState, draftProfile, applyTransition) {
   return { handleCreateProfile, handleDuplicateProfile, handleRenameProfile, handleDeleteProfile };
 }
 
-function usePushEffects({ autoPush, isDirty, toastText, setToastText, onAutoPush }) {
-  useEffect(() => {
-    if (!toastText) return undefined;
-    const timer = setTimeout(() => setToastText(''), TOAST_DURATION_MS);
-    return () => clearTimeout(timer);
-  }, [toastText, setToastText]);
-
-  useEffect(() => {
-    if (!autoPush || !isDirty) return undefined;
-    const timer = setTimeout(onAutoPush, AUTO_PUSH_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [autoPush, isDirty, onAutoPush]);
-}
-
 function useProfileNavigation(appState, draftProfile, pushTargetLive, applyTransition) {
   const handleSwitchProfile = useCallback(
     (id, pushNow = false) => {
@@ -126,7 +111,6 @@ export function useProfileManager() {
   const [appState, setAppState] = useState(initState);
   const [draftProfile, setDraftProfile] = useState(initActive);
   const [lastPushed, setLastPushed] = useState(initActive);
-  const [autoPush, setAutoPush] = useState(false);
   const [toastText, setToastText] = useState('');
 
   const postPush = useBroadcastSync(lastPushed);
@@ -135,19 +119,24 @@ export function useProfileManager() {
     setAppState(nextState); setDraftProfile(nextDraft); saveAppState(nextState);
   }, []);
 
+  useEffect(() => {
+    if (!toastText) return undefined;
+    const timer = setTimeout(() => setToastText(''), TOAST_DURATION_MS);
+    return () => clearTimeout(timer);
+  }, [toastText]);
+
   const pushTargetLive = useCallback((target, baseState) => {
     const stamped = validateProfile({ ...target, updatedAt: Date.now() });
     applyTransition(upsertProfileInState(baseState, stamped), stamped);
-    setLastPushed(stamped); saveLiveProfile(stamped); postPush(stamped); setToastText('Live');
+    setLastPushed(stamped); saveLiveProfile(stamped); postPush(stamped); setToastText('Live on Stream');
   }, [applyTransition, postPush]);
 
   const handlePushLive = useCallback(() => pushTargetLive(draftProfile, appState), [pushTargetLive, draftProfile, appState]);
-  usePushEffects({ autoPush, isDirty, toastText, setToastText, onAutoPush: handlePushLive });
   const crud = useCrudHandlers(appState, draftProfile, applyTransition);
   const nav = useProfileNavigation(appState, draftProfile, pushTargetLive, applyTransition);
 
   return {
     appState, draftProfile, setDraftProfile, liveProfileId: lastPushed.id,
-    isDirty, autoPush, setAutoPush, toastText, handlePushLive, ...crud, ...nav,
+    isDirty, toastText, handlePushLive, ...crud, ...nav,
   };
 }

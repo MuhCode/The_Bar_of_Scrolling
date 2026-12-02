@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Bold, Highlighter, Italic, Palette, Smile } from 'lucide-react';
+import { Smile } from 'lucide-react';
 
 export function wrapTextSelection(text, start, end, prefix, suffix = prefix) {
   const selected = text.slice(start, end);
@@ -17,42 +17,47 @@ export function insertTextAtCursor(text, start, end, snippet) {
   return { nextText, nextStart: cursor, nextEnd: cursor };
 }
 
-function ColorSwatchAction({ label, buttonTitle, color, onColor, onApply, children }) {
+function LabeledColorTagButton({ label, color, onColor, onApply }) {
   return (
-    <>
+    <div className="input-color-labeled">
       <input
         type="color"
-        aria-label={label}
+        aria-label={`${label} Swatch`}
         className="input-color"
-        style={{ width: 22, height: 24 }}
         value={color}
         onChange={(e) => onColor(e.target.value)}
       />
-      <button type="button" className="btn btn-icon" title={buttonTitle} onClick={onApply}>
-        {children}
+      <button type="button" className="btn btn-sm" onClick={onApply}>
+        {label}
       </button>
-    </>
+    </div>
   );
 }
 
 function RichTextToolbar({ inlineColor, pillColor, onInlineColor, onPillColor, onWrap, onEmoteClick }) {
   return (
     <div className="rte-toolbar">
-      <button type="button" className="btn btn-icon" title="Bold (**)" onClick={() => onWrap('**', '**')}>
-        <Bold size={13} />
+      <button type="button" className="btn btn-sm" onClick={() => onWrap('**', '**')}>
+        <strong>B</strong> Bold
       </button>
-      <button type="button" className="btn btn-icon" title="Italic (*)" onClick={() => onWrap('*', '*')}>
-        <Italic size={13} />
+      <button type="button" className="btn btn-sm" onClick={() => onWrap('*', '*')}>
+        <em>I</em> Italic
       </button>
-      <ColorSwatchAction label="Inline Text Color" buttonTitle="Wrap Inline Color" color={inlineColor} onColor={onInlineColor} onApply={() => onWrap(`[color:${inlineColor}]`, '[/color]')}>
-        <Palette size={13} />
-      </ColorSwatchAction>
-      <ColorSwatchAction label="Highlight Pill Color" buttonTitle="Wrap Highlight Pill" color={pillColor} onColor={onPillColor} onApply={() => onWrap(`[bg:${pillColor}]`, '[/bg]')}>
-        <Highlighter size={13} />
-      </ColorSwatchAction>
+      <LabeledColorTagButton
+        label="Word Color"
+        color={inlineColor}
+        onColor={onInlineColor}
+        onApply={() => onWrap(`[color:${inlineColor}]`, '[/color]')}
+      />
+      <LabeledColorTagButton
+        label="Highlight Box"
+        color={pillColor}
+        onColor={onPillColor}
+        onApply={() => onWrap(`[bg:${pillColor}]`, '[/bg]')}
+      />
       {onEmoteClick && (
-        <button type="button" className="btn" style={{ padding: '3px 7px', fontSize: 11 }} onClick={onEmoteClick}>
-          <Smile size={13} /> Emote
+        <button type="button" className="btn btn-sm" onClick={onEmoteClick}>
+          <Smile size={12} /> Insert Emote
         </button>
       )}
     </div>
@@ -105,9 +110,9 @@ export function RichTextEditor({ value, onChange, onRequestEmotePicker }) {
         ref={textareaRef}
         aria-label="Message Text"
         className="rte-textarea"
-        rows={2}
+        rows={3}
         value={value}
-        placeholder="Enter scrolling message..."
+        placeholder="Type message text... Select words above to wrap in Bold, Word Color, or Highlight Box."
         onChange={(e) => onChange(e.target.value)}
       />
     </div>
