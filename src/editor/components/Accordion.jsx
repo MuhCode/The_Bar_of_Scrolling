@@ -13,7 +13,7 @@ export function Accordion({ title, defaultOpen = false, badge, children }) {
         onClick={() => setIsOpen((prev) => !prev)}
       >
         <span className="accordion-title-group">
-          {isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+          {isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
           <span>{title}</span>
         </span>
         {badge !== undefined && badge !== null && (

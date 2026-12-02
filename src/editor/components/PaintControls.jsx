@@ -17,6 +17,7 @@ function LabeledColorInput({ label, value, onChange }) {
     <label className="input-color-labeled">
       <input type="color" aria-label={label} className="input-color" value={value} onChange={(e) => onChange(e.target.value)} />
       <span>{label}</span>
+      <span className="readout-mono">{value.toUpperCase()}</span>
     </label>
   );
 }
@@ -26,7 +27,7 @@ function SliderField({ label, value, min, max, step = 1, unit = '', onChange }) 
     <div className="field-col">
       <div className="field-row">
         <span className="field-label">{label}</span>
-        <span>{`${value}${unit}`}</span>
+        <span className="readout-mono">{`${value}${unit}`}</span>
       </div>
       <input type="range" aria-label={label} className="input-range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
     </div>
@@ -71,7 +72,7 @@ function PaintMotionSliders({ paint, onChange }) {
 export function PaintEditorFields({ paint, onChange }) {
   const activeMeta = PAINT_MODES.find((m) => m.id === paint.mode) || PAINT_MODES[0];
   return (
-    <div className="field-col" style={{ gap: 8 }}>
+    <div className="field-group">
       <div className="segmented" role="group" aria-label="Color Mode">
         {PAINT_MODES.map((m) => (
           <button key={m.id} type="button" className={`segmented-btn ${paint.mode === m.id ? 'is-active' : ''}`} onClick={() => onChange({ ...paint, mode: m.id })}>
@@ -92,7 +93,7 @@ function OutlineActiveControls({ outline, onChange }) {
   const needsSpeed = outline.mode === 'pulse' || outline.mode === 'rainbow';
 
   return (
-    <div className="field-col" style={{ gap: 8 }}>
+    <div className="field-group">
       <div className="segmented" role="group" aria-label="Outline Mode">
         {OUTLINE_MODE_ITEMS.map((m) => (
           <button key={m.id} type="button" className={`segmented-btn ${outline.mode === m.id ? 'is-active' : ''}`} onClick={() => onChange({ ...outline, mode: m.id })}>
@@ -103,8 +104,8 @@ function OutlineActiveControls({ outline, onChange }) {
       <span className="field-hint">{activeMeta.hint}</span>
       {outline.mode !== 'rainbow' && (
         <div className="preset-row">
-          <LabeledColorInput label="Outline Color 1" value={c1} onChange={(hex) => onChange({ ...outline, colors: [hex, c2] })} />
-          {outline.mode === 'pulse' && <LabeledColorInput label="Outline Color 2" value={c2} onChange={(hex) => onChange({ ...outline, colors: [c1, hex] })} />}
+          <LabeledColorInput label="Outline 1" value={c1} onChange={(hex) => onChange({ ...outline, colors: [hex, c2] })} />
+          {outline.mode === 'pulse' && <LabeledColorInput label="Outline 2" value={c2} onChange={(hex) => onChange({ ...outline, colors: [c1, hex] })} />}
         </div>
       )}
       {needsSpeed && <SliderField label="Outline Animation Speed (lower = faster)" value={outline.speedSec} min={0.5} max={15} step={0.5} unit="s" onChange={(speedSec) => onChange({ ...outline, speedSec })} />}
@@ -114,13 +115,13 @@ function OutlineActiveControls({ outline, onChange }) {
 
 export function OutlineEditorFields({ outline, globalWidthPx, onChange }) {
   return (
-    <div className="field-col" style={{ gap: 8 }}>
+    <div className="field-group">
       <div className="field-row">
-        <label className="field-row" style={{ gap: 6, cursor: 'pointer' }}>
+        <label className="field-row-tight" style={{ cursor: 'pointer' }}>
           <input type="checkbox" checked={outline.enabled} onChange={(e) => onChange({ ...outline, enabled: e.target.checked })} />
           <span>Show Outline Around Letters</span>
         </label>
-        <span className="field-hint">Thickness: {globalWidthPx}px</span>
+        <span className="readout-mono">Width: {globalWidthPx}px</span>
       </div>
       {outline.enabled && <OutlineActiveControls outline={outline} onChange={onChange} />}
     </div>
