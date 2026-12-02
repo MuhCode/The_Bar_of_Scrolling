@@ -4,10 +4,10 @@ import { RichTextEditor } from './RichTextEditor.jsx';
 
 function SectionBanner({ tag, title, description }) {
   return (
-    <div className="field-col" style={{ gap: 2 }}>
-      <div className="field-row" style={{ justifyContent: 'flex-start', gap: 6 }}>
+    <div className="field-col">
+      <div className="field-row-tight">
         <span className="tag-chip">{tag}</span>
-        <strong style={{ fontSize: 12.5 }}>{title}</strong>
+        <strong style={{ fontSize: 14 }}>{title}</strong>
       </div>
       <span className="field-hint">{description}</span>
     </div>
@@ -18,16 +18,19 @@ function InspectorHeaderBar({ index, enabled, onToggleEnabled, onBack, onDelete 
   return (
     <div className="inspector-topbar">
       <button type="button" className="btn btn-sm" onClick={onBack}>
-        <ArrowLeft size={13} /> Back to Messages
+        <ArrowLeft size={16} /> Back to Messages
       </button>
-      <strong>Editing Message #{index + 1}</strong>
-      <div className="field-row" style={{ gap: 6 }}>
-        <label className="field-row" style={{ gap: 5, cursor: 'pointer' }}>
+      <strong className="field-row-tight">
+        <span>Editing Message</span>
+        <span className="readout-mono">#{index + 1}</span>
+      </strong>
+      <div className="field-row-tight">
+        <label className="field-row-tight" style={{ cursor: 'pointer' }}>
           <input type="checkbox" checked={enabled} onChange={(e) => onToggleEnabled(e.target.checked)} />
           <span>Show on Stream</span>
         </label>
         <button type="button" className="btn btn-icon btn-sm btn-danger" title="Delete this message" onClick={onDelete}>
-          <Trash2 size={13} />
+          <Trash2 size={16} />
         </button>
       </div>
     </div>
@@ -43,15 +46,15 @@ function CadenceScheduleSection({ cadenceEvery, onChangeCadence }) {
         title="How Often This Message Shows Up"
         description="Leave in normal rotation, or pin this message so it pops up every few messages (great for Discord or sponsor reminders)."
       />
-      <div className="field-row" style={{ flexWrap: 'wrap' }}>
+      <div className="field-group">
         <div className="segmented">
           <button type="button" className={`segmented-btn ${!isPinned ? 'is-active' : ''}`} onClick={() => onChangeCadence(0)}>Normal Rotation</button>
           <button type="button" className={`segmented-btn ${isPinned ? 'is-active' : ''}`} onClick={() => onChangeCadence(3)}>Pin Every Few Messages</button>
         </div>
         {isPinned && (
-          <div className="field-row" style={{ gap: 6 }}>
+          <div className="field-row-tight">
             <span className="field-label">Show every</span>
-            <input type="number" aria-label="Repeat Every N Messages" className="input-number" style={{ width: 58 }} min={2} max={50} value={cadenceEvery} onChange={(e) => onChangeCadence(Math.max(2, Number(e.target.value) || 2))} />
+            <input type="number" aria-label="Repeat Every N Messages" className="input-number readout-mono" style={{ width: 64 }} min={2} max={50} value={cadenceEvery} onChange={(e) => onChangeCadence(Math.max(2, Number(e.target.value) || 2))} />
             <span className="field-label">messages</span>
           </div>
         )}
@@ -76,7 +79,7 @@ export function MessageEditorView({
         <SectionBanner
           tag="Message Text"
           title="What This Message Says"
-          description="Type naturally below—no code tags needed. Highlight any words to pop up quick bold, word color, and highlight pill options."
+          description="Type naturally below—no code tags needed. Select any words and use the buttons right above the box to bold, color, or highlight them."
         />
         <RichTextEditor value={message.text} onChange={(text) => onPatchMessage({ text })} onRequestEmotePicker={onRequestEmotePicker} />
       </div>

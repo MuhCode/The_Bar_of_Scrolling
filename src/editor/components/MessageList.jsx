@@ -13,15 +13,15 @@ function reorderMessages(list, fromIdx, toIdx) {
 }
 
 function buildSwatchBackground(fill) {
-  if (!fill) return '#ffffff';
-  if (fill.mode === 'rainbow') return 'linear-gradient(90deg, #ff4d4d, #facc15, #4ade80, #38bdf8, #a855f7)';
-  if (fill.mode === 'solid') return fill.colors?.[0] || '#ffffff';
-  return `linear-gradient(90deg, ${fill.colors?.[0] || '#fff'}, ${fill.colors?.[1] || '#38bdf8'})`;
+  if (!fill) return '#e4e4e7';
+  if (fill.mode === 'rainbow') return 'linear-gradient(90deg, #ef4444, #f59e0b, #22c55e, #3b82f6, #a855f7)';
+  if (fill.mode === 'solid') return fill.colors?.[0] || '#e4e4e7';
+  return `linear-gradient(90deg, ${fill.colors?.[0] || '#e4e4e7'}, ${fill.colors?.[1] || '#38bdf8'})`;
 }
 
 function PlaybackModeHeader({ randomize, onToggleRandomize }) {
   return (
-    <div className="field-col" style={{ paddingBottom: 6, borderBottom: '1px solid var(--border-subtle)' }}>
+    <div className="field-col" style={{ paddingBottom: 12, borderBottom: '1px solid var(--border-subtle)' }}>
       <div className="field-row">
         <span className="field-label">Message Order</span>
         <div className="segmented" role="group" aria-label="Message Order">
@@ -40,28 +40,28 @@ function PlaybackModeHeader({ randomize, onToggleRandomize }) {
 
 function MessageRowActions({ index, total, onEdit, onMove, onDelete }) {
   return (
-    <div className="field-row" style={{ gap: 3 }}>
-      <button type="button" className="btn btn-sm" onClick={onEdit}><SlidersHorizontal size={12} /> Edit</button>
-      <button type="button" className="btn btn-icon btn-sm" title="Move Up" disabled={index === 0} onClick={() => onMove(index - 1)}><ArrowUp size={12} /></button>
-      <button type="button" className="btn btn-icon btn-sm" title="Move Down" disabled={index === total - 1} onClick={() => onMove(index + 1)}><ArrowDown size={12} /></button>
-      <button type="button" className="btn btn-icon btn-sm btn-danger" title="Delete Message" onClick={onDelete}><Trash2 size={12} /></button>
+    <div className="field-row-tight">
+      <button type="button" className="btn btn-sm" onClick={onEdit}><SlidersHorizontal size={14} /> Edit</button>
+      <button type="button" className="btn btn-icon btn-sm" title="Move Up" disabled={index === 0} onClick={() => onMove(index - 1)}><ArrowUp size={14} /></button>
+      <button type="button" className="btn btn-icon btn-sm" title="Move Down" disabled={index === total - 1} onClick={() => onMove(index + 1)}><ArrowDown size={14} /></button>
+      <button type="button" className="btn btn-icon btn-sm btn-danger" title="Delete Message" onClick={onDelete}><Trash2 size={14} /></button>
     </div>
   );
 }
 
 function MessageRowItem({ msg, index, total, onPatch, onEdit, onMove, onDelete, onDragStart, onDropAt }) {
-  const swatchStyle = { width: 10, height: 10, borderRadius: 2, flexShrink: 0, background: buildSwatchBackground(msg.fill), border: '1px solid rgba(255,255,255,0.25)' };
+  const swatchStyle = { width: 12, height: 12, borderRadius: 4, flexShrink: 0, background: buildSwatchBackground(msg.fill), border: '1px solid var(--border-strong)' };
   return (
     <div className={`msg-row ${msg.enabled ? '' : 'is-disabled'}`} onDragOver={(e) => e.preventDefault()} onDrop={() => onDropAt(index)}>
       <span draggable onDragStart={() => onDragStart(index)} title="Drag to reorder" style={{ cursor: 'grab', display: 'inline-flex', color: 'var(--text-muted)' }}>
-        <GripVertical size={13} />
+        <GripVertical size={16} />
       </span>
       <input type="checkbox" aria-label={`Enable message ${index + 1}`} checked={msg.enabled} onChange={(e) => onPatch({ enabled: e.target.checked })} />
       <span title={`Color style: ${msg.fill?.mode || 'solid'}`} style={swatchStyle} />
       <button type="button" className="msg-row-preview" onClick={onEdit}>
         {stripMarkupToPlainText(msg.text).trim() || '(Empty message)'}
       </button>
-      {msg.cadenceEvery >= 2 && <span className="tag-chip">Every {msg.cadenceEvery}</span>}
+      {msg.cadenceEvery >= 2 && <span className="tag-chip readout-mono">Every {msg.cadenceEvery}</span>}
       <MessageRowActions index={index} total={total} onEdit={onEdit} onMove={onMove} onDelete={onDelete} />
     </div>
   );
@@ -77,10 +77,12 @@ export function MessageList({ messages, randomizeMessages, defaultColor, onToggl
   return (
     <Accordion title="Messages" defaultOpen={true} badge={`${enabledCount} active`}>
       <PlaybackModeHeader randomize={randomizeMessages} onToggleRandomize={onToggleRandomize} />
-      {messages.map((msg, idx) => (
-        <MessageRowItem key={msg.id} msg={msg} index={idx} total={messages.length} onPatch={(p) => patchMsg(msg.id, p)} onEdit={() => onSelectMessage(msg.id)} onMove={(to) => onChangeMessages(reorderMessages(messages, idx, to))} onDelete={() => onChangeMessages(messages.filter((m) => m.id !== msg.id))} onDragStart={setDragIdx} onDropAt={handleDrop} />
-      ))}
-      <button type="button" className="btn" style={{ width: '100%' }} onClick={handleAdd}><Plus size={13} /> Add New Message</button>
+      <div className="field-group">
+        {messages.map((msg, idx) => (
+          <MessageRowItem key={msg.id} msg={msg} index={idx} total={messages.length} onPatch={(p) => patchMsg(msg.id, p)} onEdit={() => onSelectMessage(msg.id)} onMove={(to) => onChangeMessages(reorderMessages(messages, idx, to))} onDelete={() => onChangeMessages(messages.filter((m) => m.id !== msg.id))} onDragStart={setDragIdx} onDropAt={handleDrop} />
+        ))}
+      </div>
+      <button type="button" className="btn" style={{ width: '100%' }} onClick={handleAdd}><Plus size={16} /> Add New Message</button>
     </Accordion>
   );
 }
