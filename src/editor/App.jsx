@@ -16,11 +16,11 @@ function ObsSetupHintCard({ onOpenExport }) {
 
   return (
     <aside className="setup-hint-card">
-      <div className="field-row" style={{ marginBottom: 6 }}>
+      <div className="field-row">
         <strong style={{ color: 'var(--text-primary)' }}>OBS Quick Setup</strong>
         <button type="button" className="btn btn-sm" onClick={onOpenExport}>Export &amp; Links</button>
       </div>
-      <div>1. Add <strong>Browser Source</strong> (`1920 x 80`) pointing to <code>{tickerUrl}</code></div>
+      <div>1. Add <strong>Browser Source</strong> (<span className="readout-mono">1920 x 80</span>) pointing to <code className="readout-mono">{tickerUrl}</code></div>
       <div>2. Dock this editor via <strong>Docks &rarr; Custom Browser Docks</strong> and click <strong>Push Live</strong>.</div>
     </aside>
   );
@@ -29,14 +29,14 @@ function ObsSetupHintCard({ onOpenExport }) {
 function ActionFooter({ isDirty, toastText, onPushLive }) {
   return (
     <footer className="action-footer">
-      <div className="field-row" style={{ gap: 10 }}>
+      <div className="field-row-tight">
         <span className="footer-status">
           {isDirty ? 'Draft modified — push when ready' : 'Stream overlay is up to date'}
         </span>
         {toastText && <span className="toast-badge">{toastText}</span>}
       </div>
       <button type="button" className="btn btn-primary" onClick={onPushLive}>
-        <Radio size={13} />
+        <Radio size={16} />
         <span>{isDirty ? 'Push Live • Unsaved' : 'Push Live'}</span>
       </button>
     </footer>
