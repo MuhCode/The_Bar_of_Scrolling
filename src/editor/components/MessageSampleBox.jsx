@@ -1,8 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
-import { parseMessageTokens, renderTokensToFragment } from '../../shared/parser.js';
-import { applyMessagePaintStyles } from '../../ticker/paintCss.js';
-import { applyProfileStylesToViewport } from '../../ticker/tickerStyles.js';
 import { computePreviewHeightPx } from './PreviewBar.jsx';
 
 const BACKDROPS = Object.freeze([
@@ -11,10 +8,26 @@ const BACKDROPS = Object.freeze([
   { id: 'checker', label: 'Grid' },
 ]);
 
+export function buildSingleMessageProfile(draftProfile, message) {
+  const safeText = message.text.trim() || '(Type message text to preview...)';
+  return {
+    ...draftProfile,
+    randomizeMessages: false,
+    messages: [
+      {
+        ...message,
+        text: safeText,
+        enabled: true,
+        cadenceEvery: 0,
+      },
+    ],
+  };
+}
+
 function SampleToolbar({ index, backdrop, collapsed, onBackdrop, onToggleCollapse }) {
   return (
     <div className="preview-toolbar">
-      <span>Message #{index + 1} Sample &middot; Still Close-Up</span>
+      <span>Message #{index + 1} Only &middot; Looping Preview</span>
       <div className="field-row" style={{ gap: 4 }}>
         {!collapsed && (
           <div className="segmented">
@@ -33,7 +46,7 @@ function SampleToolbar({ index, backdrop, collapsed, onBackdrop, onToggleCollaps
         <button
           type="button"
           className="btn btn-icon btn-sm"
-          title={collapsed ? 'Show Message Sample' : 'Hide Message Sample'}
+          title={collapsed ? 'Show Message Preview' : 'Hide Message Preview'}
           onClick={onToggleCollapse}
         >
           {collapsed ? <Eye size={13} /> : <EyeOff size={13} />}
@@ -43,59 +56,26 @@ function SampleToolbar({ index, backdrop, collapsed, onBackdrop, onToggleCollaps
   );
 }
 
-function renderSampleDom(viewportEl, trackEl, draftProfile, message) {
-  applyProfileStylesToViewport(viewportEl, draftProfile);
-  trackEl.replaceChildren();
-
-  if (!message.text.trim()) {
-    const emptySpan = document.createElement('span');
-    emptySpan.className = 'message-sample-empty';
-    emptySpan.textContent = 'Type message text to see a live sample here...';
-    trackEl.appendChild(emptySpan);
-    return;
-  }
-
-  const contentSpan = document.createElement('span');
-  contentSpan.className = 'ticker-msg-content';
-  applyMessagePaintStyles(
-    contentSpan,
-    message,
-    draftProfile.readability.outlineWidthPx,
-  );
-  const tokens = parseMessageTokens(message.text);
-  contentSpan.appendChild(renderTokensToFragment(tokens, document));
-  trackEl.appendChild(contentSpan);
-}
-
 export function MessageSampleBox({ draftProfile, message, index }) {
   const [backdrop, setBackdrop] = useState('dark');
   const [collapsed, setCollapsed] = useState(false);
-  const viewportRef = useRef(null);
-  const trackRef = useRef(null);
+  const iframeRef = useRef(null);
   const stageHeight = computePreviewHeightPx(draftProfile);
+  const isolated = useMemo(() => buildSingleMessageProfile(draftProfile, message), [draftProfile, message]);
+  const postSample = useCallback(() => {
+    iframeRef.current?.contentWindow?.postMessage({ type: 'PREVIEW_PROFILE', payload: isolated }, '*');
+  }, [isolated]);
 
   useEffect(() => {
-    if (collapsed || !viewportRef.current || !trackRef.current) return;
-    renderSampleDom(viewportRef.current, trackRef.current, draftProfile, message);
-  }, [collapsed, draftProfile, message]);
+    if (!collapsed) postSample();
+  }, [collapsed, postSample]);
 
   return (
     <section className="preview-card" aria-label="Selected Message Sample">
-      <SampleToolbar
-        index={index}
-        backdrop={backdrop}
-        collapsed={collapsed}
-        onBackdrop={setBackdrop}
-        onToggleCollapse={() => setCollapsed((v) => !v)}
-      />
+      <SampleToolbar index={index} backdrop={backdrop} collapsed={collapsed} onBackdrop={setBackdrop} onToggleCollapse={() => setCollapsed((v) => !v)} />
       {!collapsed && (
-        <div
-          className={`message-sample-stage preview-stage backdrop-${backdrop}`}
-          style={{ height: `${stageHeight}px` }}
-        >
-          <div ref={viewportRef} className="message-sample-viewport">
-            <div ref={trackRef} className="message-sample-track" />
-          </div>
+        <div className={`preview-stage backdrop-${backdrop}`} style={{ height: `${stageHeight}px` }}>
+          <iframe ref={iframeRef} src="./ticker.html?preview=1" title={`Message ${index + 1} Loop Preview`} className="preview-iframe" onLoad={postSample} />
         </div>
       )}
     </section>

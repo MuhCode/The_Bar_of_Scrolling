@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../src/editor/App.jsx';
+import { buildSingleMessageProfile } from '../src/editor/components/MessageSampleBox.jsx';
 import { computePreviewHeightPx } from '../src/editor/components/PreviewBar.jsx';
 import { wrapTextSelection } from '../src/editor/components/RichTextEditor.jsx';
 import { STORAGE_KEY_LIVE } from '../src/shared/storage.js';
@@ -50,10 +51,11 @@ describe('Editor UI, Drill-Down Message Editor & Preview Scaling', () => {
     const editButtons = screen.getAllByRole('button', { name: /Edit/i });
     fireEvent.click(editButtons[0]);
 
-    // Both the main scrolling ticker preview AND the separate still message sample box must be visible
+    // Both the main scrolling ticker preview AND the isolated 1-message looping preview must be visible
     expect(screen.getByLabelText('Live Preview')).not.toBeNull();
     const sampleBox = screen.getByLabelText('Selected Message Sample');
     expect(sampleBox).not.toBeNull();
+    expect(screen.getByTitle('Message 1 Loop Preview').getAttribute('src')).toContain('preview=1');
 
     expect(screen.getByLabelText('Single Message Editor')).not.toBeNull();
     expect(screen.getByText('Letter Color')).not.toBeNull();
@@ -63,10 +65,16 @@ describe('Editor UI, Drill-Down Message Editor & Preview Scaling', () => {
     // Set message cadence to Pin Every Few Messages (defaults to Every 3)
     fireEvent.click(screen.getByRole('button', { name: 'Pin Every Few Messages' }));
 
-    // Edit message copy and verify the separate sample box updates live
+    // Edit message copy and verify single-message profile builder isolates only that message
     const textarea = screen.getByLabelText('Message Text');
     fireEvent.change(textarea, { target: { value: 'Follow on Twitch!' } });
-    expect(sampleBox.textContent).toContain('Follow on Twitch!');
+    const isolated = buildSingleMessageProfile(
+      { separator: { text: '★' }, randomizeMessages: true, messages: [{}, {}] },
+      { id: 'm1', text: 'Follow on Twitch!', enabled: false, cadenceEvery: 3 },
+    );
+    expect(isolated.messages).toHaveLength(1);
+    expect(isolated.messages[0].text).toBe('Follow on Twitch!');
+    expect(isolated.messages[0].enabled).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: /Back to Messages/i }));
     expect(screen.queryByLabelText('Selected Message Sample')).toBeNull();

@@ -9,6 +9,12 @@ import { TickerEngine } from './TickerEngine.js';
 
 export const SYNC_CHANNEL_NAME = 'obs-ticker-sync';
 
+function isIframePreviewMode() {
+  if (typeof window === 'undefined') return false;
+  const params = new URLSearchParams(window.location.search);
+  return params.get('preview') === '1';
+}
+
 function connectBroadcastSync(engine) {
   if (typeof BroadcastChannel === 'undefined') {
     return null;
@@ -44,7 +50,17 @@ function handleStorageSync(event, engine) {
   }
 }
 
-function attachWindowSyncListeners(engine) {
+function attachWindowSyncListeners(engine, previewOnly) {
+  window.addEventListener('message', (event) => {
+    if (event.data?.type === 'PREVIEW_PROFILE' && event.data.payload) {
+      engine.updateProfile(validateProfile(event.data.payload), { immediate: true });
+    }
+  });
+
+  if (previewOnly) {
+    return;
+  }
+
   window.addEventListener('storage', (event) => {
     handleStorageSync(event, engine);
   });
@@ -53,12 +69,6 @@ function attachWindowSyncListeners(engine) {
     const nextProfile =
       decodeProfileFromHash(window.location.hash) || loadLiveProfile();
     engine.updateProfile(nextProfile);
-  });
-
-  window.addEventListener('message', (event) => {
-    if (event.data?.type === 'PREVIEW_PROFILE' && event.data.payload) {
-      engine.updateProfile(validateProfile(event.data.payload));
-    }
   });
 }
 
@@ -70,14 +80,17 @@ export function bootTicker(doc = document) {
     return null;
   }
 
+  const previewOnly = isIframePreviewMode();
   const engine = new TickerEngine({
     viewportEl,
     trackEl,
     profile: loadLiveProfile(),
   });
 
-  connectBroadcastSync(engine);
-  attachWindowSyncListeners(engine);
+  if (!previewOnly) {
+    connectBroadcastSync(engine);
+  }
+  attachWindowSyncListeners(engine, previewOnly);
   engine.start();
   return engine;
 }

@@ -102,9 +102,9 @@ export class TickerEngine {
     return this.waitingQueue.shift() || null;
   }
 
-  _spawnRtl(viewportWidth) {
+  _spawnRtl(viewportWidth, emptyStartX = viewportWidth) {
     const last = this.activeQueue[this.activeQueue.length - 1];
-    let rightmostEdge = last ? last.x + last.width : viewportWidth;
+    let rightmostEdge = last ? last.x + last.width : emptyStartX;
 
     while (
       rightmostEdge < viewportWidth + this.maxQueuedBufferPx &&
@@ -122,9 +122,9 @@ export class TickerEngine {
     }
   }
 
-  _spawnLtr() {
+  _spawnLtr(emptyStartEdge = 0) {
     const last = this.activeQueue[this.activeQueue.length - 1];
-    let leftmostEdge = last ? last.x : 0;
+    let leftmostEdge = last ? last.x : emptyStartEdge;
 
     while (
       leftmostEdge > -this.maxQueuedBufferPx &&
@@ -142,15 +142,16 @@ export class TickerEngine {
     }
   }
 
-  spawnNextIfNeeded() {
+  spawnNextIfNeeded(emptyStartOverride) {
     if (!this.trackEl || !this.scheduler.hasMessages()) {
       return;
     }
     if (this.liveProfile.direction === 'ltr') {
-      this._spawnLtr();
+      this._spawnLtr(emptyStartOverride ?? 0);
       return;
     }
-    this._spawnRtl(this.getViewportWidth());
+    const vw = this.getViewportWidth();
+    this._spawnRtl(vw, emptyStartOverride ?? vw);
   }
 
   reflowActiveQueue() {
@@ -205,18 +206,31 @@ export class TickerEngine {
     }
   }
 
-  updateProfile(newProfile) {
+  updateProfile(newProfile, { immediate = false } = {}) {
     const validated = validateProfile(newProfile);
-    if (validated.direction !== this.liveProfile.direction) {
+    const flipped = validated.direction !== this.liveProfile.direction;
+    let anchorEdge;
+
+    if (immediate) {
+      const lead = this.activeQueue[0];
+      if (lead && !flipped) {
+        anchorEdge = validated.direction === 'ltr' ? lead.x + lead.width : lead.x;
+      } else {
+        anchorEdge = validated.direction === 'ltr' ? this.getViewportWidth() - 24 : 24;
+      }
+      for (const item of this.activeQueue) item.el.remove();
+      this.activeQueue = [];
+    } else if (flipped) {
       this.activeQueue.reverse();
     }
+
     this.liveProfile = validated;
     this.scheduler.configure(validated);
     this.waitingQueue = [];
     this.refillWaitingQueue();
     this.applyGlobalStyles(validated);
     this.reflowActiveQueue();
-    this.spawnNextIfNeeded();
+    this.spawnNextIfNeeded(anchorEdge);
   }
 
   _handleVisibilityChange() {
