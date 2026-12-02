@@ -1,5 +1,6 @@
 import { CURATED_GOOGLE_FONTS } from '../../shared/schema.js';
 import { Accordion } from './Accordion.jsx';
+import { ColorFieldButton } from './ColorPicker.jsx';
 import { PaintEditorFields } from './PaintControls.jsx';
 
 const SEPARATOR_PRESETS = Object.freeze(['•', '★', '|', '◆', '//']);
@@ -63,12 +64,9 @@ function TypographySection({ font, onUpdateFont }) {
           ))}
         </select>
       </div>
-      <div className="field-row">
+      <div className="field-col">
         <span className="field-label">Default Color for New Messages</span>
-        <label className="input-color-labeled">
-          <input type="color" aria-label="Default Text Color" className="input-color" value={font.defaultColor} onChange={(e) => onUpdateFont({ defaultColor: e.target.value })} />
-          <span className="readout-mono">{font.defaultColor.toUpperCase()}</span>
-        </label>
+        <ColorFieldButton ariaLabel="Default Text Color" value={font.defaultColor} onChange={(defaultColor) => onUpdateFont({ defaultColor })} />
       </div>
     </Accordion>
   );
@@ -77,18 +75,13 @@ function TypographySection({ font, onUpdateFont }) {
 function BarBackgroundSection({ background, onUpdateBg }) {
   return (
     <Accordion title="Bar Background" defaultOpen={false}>
-      <div className="field-row">
-        <label className="field-row-tight" style={{ cursor: 'pointer' }}>
-          <input type="checkbox" checked={background.enabled} onChange={(e) => onUpdateBg({ enabled: e.target.checked })} />
-          <span>Show Background Strip</span>
-        </label>
-        <label className="input-color-labeled">
-          <input type="color" aria-label="Background Color" className="input-color" value={background.color} disabled={!background.enabled} onChange={(e) => onUpdateBg({ color: e.target.value })} />
-          <span className="readout-mono">{background.color.toUpperCase()}</span>
-        </label>
-      </div>
+      <label className="field-row-tight" style={{ cursor: 'pointer' }}>
+        <input type="checkbox" checked={background.enabled} onChange={(e) => onUpdateBg({ enabled: e.target.checked })} />
+        <span>Show Background Strip</span>
+      </label>
       {background.enabled && (
         <div className="field-group">
+          <ColorFieldButton label="Strip Color" ariaLabel="Background Color" value={background.color} onChange={(color) => onUpdateBg({ color })} />
           <RangeControl label="Background Solidness" value={Math.round(background.opacity * 100)} min={0} max={100} unit="%" onChange={(pct) => onUpdateBg({ opacity: pct / 100 })} />
           <RangeControl label="Top & Bottom Space" value={background.paddingY} min={0} max={48} unit="px" onChange={(paddingY) => onUpdateBg({ paddingY })} />
           <RangeControl label="Rounded Corners" value={background.borderRadiusPx} min={0} max={48} unit="px" onChange={(borderRadiusPx) => onUpdateBg({ borderRadiusPx })} />
@@ -145,13 +138,7 @@ function SeparatorPlaybackSection({ separator, speedPxPerSec, direction, onUpdat
     <Accordion title="Divider Icon & Scroll Speed" defaultOpen={false}>
       <div className="field-col">
         <span className="field-label">Divider Icon Between Messages</span>
-        <div className="field-row">
-          <input type="text" aria-label="Separator Symbol" className="input-text" value={separator.text} placeholder="Symbol between messages" onChange={(e) => onUpdateSeparator({ text: e.target.value })} />
-          <label className="input-color-labeled">
-            <input type="color" aria-label="Separator Color" className="input-color" value={separator.color} onChange={(e) => onUpdateSeparator({ color: e.target.value })} />
-            <span className="readout-mono">{separator.color.toUpperCase()}</span>
-          </label>
-        </div>
+        <input type="text" aria-label="Separator Symbol" className="input-text" value={separator.text} placeholder="Symbol between messages" onChange={(e) => onUpdateSeparator({ text: e.target.value })} />
         <div className="preset-row">
           {SEPARATOR_PRESETS.map((sym) => (
             <button key={sym} type="button" className={`btn btn-sm ${separator.text === sym ? 'btn-active-tab' : ''}`} onClick={() => onUpdateSeparator({ text: sym })}>
@@ -160,6 +147,7 @@ function SeparatorPlaybackSection({ separator, speedPxPerSec, direction, onUpdat
           ))}
         </div>
       </div>
+      <ColorFieldButton label="Divider Icon Color" ariaLabel="Separator Color" value={separator.color} onChange={(color) => onUpdateSeparator({ color })} />
       <RangeControl label="Space Around Divider Icon" value={separator.spacingPx} min={4} max={200} unit="px" onChange={(spacingPx) => onUpdateSeparator({ spacingPx })} />
       <RangeControl label="Scrolling Speed" value={speedPxPerSec} min={10} max={400} unit=" px/s" onChange={(next) => onUpdateRoot({ speedPxPerSec: next })} />
       <div className="field-col">

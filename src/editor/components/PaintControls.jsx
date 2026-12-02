@@ -1,3 +1,5 @@
+import { ColorFieldButton } from './ColorPicker.jsx';
+
 const PAINT_MODES = Object.freeze([
   { id: 'solid', label: 'Solid', hint: 'One clean, steady color.' },
   { id: 'gradient', label: 'Blend', hint: 'Smooth color blend between 2 or 3 colors.' },
@@ -11,16 +13,6 @@ const OUTLINE_MODE_ITEMS = Object.freeze([
   { id: 'pulse', label: 'Fade', hint: 'Gently fades back and forth between two outline colors.' },
   { id: 'rainbow', label: 'Rainbow', hint: 'Cycles the letter outline through rainbow colors.' },
 ]);
-
-function LabeledColorInput({ label, value, onChange }) {
-  return (
-    <label className="input-color-labeled">
-      <input type="color" aria-label={label} className="input-color" value={value} onChange={(e) => onChange(e.target.value)} />
-      <span>{label}</span>
-      <span className="readout-mono">{value.toUpperCase()}</span>
-    </label>
-  );
-}
 
 function SliderField({ label, value, min, max, step = 1, unit = '', onChange }) {
   return (
@@ -42,11 +34,11 @@ function PaintColorSwatches({ mode, colors, onUpdateColors }) {
 
   return (
     <div className="preset-row">
-      <LabeledColorInput label="Color 1" value={c1} onChange={(v) => setIdx(0, v)} />
-      {mode !== 'solid' && <LabeledColorInput label="Color 2" value={c2} onChange={(v) => setIdx(1, v)} />}
+      <ColorFieldButton label="Color 1" value={c1} onChange={(v) => setIdx(0, v)} />
+      {mode !== 'solid' && <ColorFieldButton label="Color 2" value={c2} onChange={(v) => setIdx(1, v)} />}
       {canUseThird && c3 && (
         <>
-          <LabeledColorInput label="Color 3" value={c3} onChange={(v) => setIdx(2, v)} />
+          <ColorFieldButton label="Color 3" value={c3} onChange={(v) => setIdx(2, v)} />
           <button type="button" className="btn btn-sm" onClick={() => onUpdateColors([c1, c2])}>Remove 3rd</button>
         </>
       )}
@@ -104,8 +96,8 @@ function OutlineActiveControls({ outline, onChange }) {
       <span className="field-hint">{activeMeta.hint}</span>
       {outline.mode !== 'rainbow' && (
         <div className="preset-row">
-          <LabeledColorInput label="Outline 1" value={c1} onChange={(hex) => onChange({ ...outline, colors: [hex, c2] })} />
-          {outline.mode === 'pulse' && <LabeledColorInput label="Outline 2" value={c2} onChange={(hex) => onChange({ ...outline, colors: [c1, hex] })} />}
+          <ColorFieldButton label="Outline 1" value={c1} onChange={(hex) => onChange({ ...outline, colors: [hex, c2] })} />
+          {outline.mode === 'pulse' && <ColorFieldButton label="Outline 2" value={c2} onChange={(hex) => onChange({ ...outline, colors: [c1, hex] })} />}
         </div>
       )}
       {needsSpeed && <SliderField label="Outline Animation Speed (lower = faster)" value={outline.speedSec} min={0.5} max={15} step={0.5} unit="s" onChange={(speedSec) => onChange({ ...outline, speedSec })} />}
