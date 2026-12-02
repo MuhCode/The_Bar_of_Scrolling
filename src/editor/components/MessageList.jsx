@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, GripVertical, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { createDefaultMessage } from '../../shared/schema.js';
+import { stripMarkupToPlainText } from '../richTextModel.js';
 import { Accordion } from './Accordion.jsx';
 
 function reorderMessages(list, fromIdx, toIdx) {
@@ -57,7 +58,9 @@ function MessageRowItem({ msg, index, total, onPatch, onEdit, onMove, onDelete, 
       </span>
       <input type="checkbox" aria-label={`Enable message ${index + 1}`} checked={msg.enabled} onChange={(e) => onPatch({ enabled: e.target.checked })} />
       <span title={`Color style: ${msg.fill?.mode || 'solid'}`} style={swatchStyle} />
-      <button type="button" className="msg-row-preview" onClick={onEdit}>{msg.text.trim() || '(Empty message)'}</button>
+      <button type="button" className="msg-row-preview" onClick={onEdit}>
+        {stripMarkupToPlainText(msg.text).trim() || '(Empty message)'}
+      </button>
       {msg.cadenceEvery >= 2 && <span className="tag-chip">Every {msg.cadenceEvery}</span>}
       <MessageRowActions index={index} total={total} onEdit={onEdit} onMove={onMove} onDelete={onDelete} />
     </div>

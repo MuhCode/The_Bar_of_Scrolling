@@ -65,9 +65,10 @@ describe('Editor UI, Drill-Down Message Editor & Preview Scaling', () => {
     // Set message cadence to Pin Every Few Messages (defaults to Every 3)
     fireEvent.click(screen.getByRole('button', { name: 'Pin Every Few Messages' }));
 
-    // Edit message copy and verify single-message profile builder isolates only that message
-    const textarea = screen.getByLabelText('Message Text');
-    fireEvent.change(textarea, { target: { value: 'Follow on Twitch!' } });
+    // Edit message copy in the visual editor and verify single-message profile builder isolates only that message
+    const visualBox = screen.getByLabelText('Message Text');
+    visualBox.textContent = 'Follow on Twitch!';
+    fireEvent.input(visualBox);
     const isolated = buildSingleMessageProfile(
       { separator: { text: '★' }, randomizeMessages: true, messages: [{}, {}] },
       { id: 'm1', text: 'Follow on Twitch!', enabled: false, cadenceEvery: 3 },

@@ -76,7 +76,7 @@ export function MessageEditorView({
         <SectionBanner
           tag="Message Text"
           title="What This Message Says"
-          description="Type your message below. Highlight any word first and click Bold, Word Color, or Highlight Box to style just that word."
+          description="Type naturally below—no code tags needed. Highlight any words to pop up quick bold, word color, and highlight pill options."
         />
         <RichTextEditor value={message.text} onChange={(text) => onPatchMessage({ text })} onRequestEmotePicker={onRequestEmotePicker} />
       </div>

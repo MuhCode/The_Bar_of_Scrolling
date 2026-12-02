@@ -1,120 +1,187 @@
-import { useRef, useState } from 'react';
-import { Smile } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Eraser, Highlighter, Palette, Smile } from 'lucide-react';
+import {
+  applyColorOrHighlightRange,
+  clearFormattingInRange,
+  computeFloatingAnchor,
+  getValidEditorRange,
+  toggleBoldOrItalic,
+} from '../richTextCommands.js';
+import {
+  insertTextAtCursor,
+  populateEditorDom,
+  serializeEditorDom,
+  wrapTextSelection,
+} from '../richTextModel.js';
 
-export function wrapTextSelection(text, start, end, prefix, suffix = prefix) {
-  const selected = text.slice(start, end);
-  const nextText = `${text.slice(0, start)}${prefix}${selected}${suffix}${text.slice(end)}`;
-  return {
-    nextText,
-    nextStart: start + prefix.length,
-    nextEnd: end + prefix.length,
-  };
-}
+export { insertTextAtCursor, wrapTextSelection };
 
-export function insertTextAtCursor(text, start, end, snippet) {
-  const nextText = `${text.slice(0, start)}${snippet}${text.slice(end)}`;
-  const cursor = start + snippet.length;
-  return { nextText, nextStart: cursor, nextEnd: cursor };
-}
+const TEXT_SWATCHES = Object.freeze(['#FFFFFF', '#38BDF8', '#FACC15', '#4ADE80', '#FB7185', '#C084FC']);
+const PILL_SWATCHES = Object.freeze(['#2563EB', '#DC2626', '#16A34A', '#D97706', '#7C3AED', '#0F172A']);
 
-function LabeledColorTagButton({ label, color, onColor, onApply }) {
+function SwatchRow({ swatches, customHex, onCustomHex, onPick }) {
   return (
-    <div className="input-color-labeled">
+    <div className="rte-swatch-group">
+      {swatches.map((hex) => (
+        <button key={hex} type="button" className="rte-dot" title={hex} style={{ background: hex }} onClick={() => onPick(hex)} />
+      ))}
       <input
         type="color"
-        aria-label={`${label} Swatch`}
+        aria-label="Custom Color"
         className="input-color"
-        value={color}
-        onChange={(e) => onColor(e.target.value)}
+        value={customHex}
+        onChange={(e) => { onCustomHex(e.target.value); onPick(e.target.value); }}
       />
-      <button type="button" className="btn btn-sm" onClick={onApply}>
-        {label}
-      </button>
     </div>
   );
 }
 
-function RichTextToolbar({ inlineColor, pillColor, onInlineColor, onPillColor, onWrap, onEmoteClick }) {
+function FormatActionButtons({ activeMenu, setActiveMenu, actions, onEmote }) {
+  const preventBlur = (e) => { if (e.target.tagName !== 'INPUT') e.preventDefault(); };
+  const [customFg, setCustomFg] = useState('#38BDF8');
+  const [customBg, setCustomBg] = useState('#2563EB');
+
   return (
-    <div className="rte-toolbar">
-      <button type="button" className="btn btn-sm" onClick={() => onWrap('**', '**')}>
-        <strong>B</strong> Bold
-      </button>
-      <button type="button" className="btn btn-sm" onClick={() => onWrap('*', '*')}>
-        <em>I</em> Italic
-      </button>
-      <LabeledColorTagButton
-        label="Word Color"
-        color={inlineColor}
-        onColor={onInlineColor}
-        onApply={() => onWrap(`[color:${inlineColor}]`, '[/color]')}
-      />
-      <LabeledColorTagButton
-        label="Highlight Box"
-        color={pillColor}
-        onColor={onPillColor}
-        onApply={() => onWrap(`[bg:${pillColor}]`, '[/bg]')}
-      />
-      {onEmoteClick && (
-        <button type="button" className="btn btn-sm" onClick={onEmoteClick}>
-          <Smile size={12} /> Insert Emote
+    <div className="rte-toolbar" onMouseDown={preventBlur}>
+      <button type="button" className="btn btn-sm" title="Bold (Ctrl+B)" onClick={actions.bold}><strong>B</strong></button>
+      <button type="button" className="btn btn-sm" title="Italic (Ctrl+I)" onClick={actions.italic}><em>I</em></button>
+      <div className="rte-popover-group">
+        <button type="button" className={`btn btn-sm ${activeMenu === 'fg' ? 'btn-primary' : ''}`} onClick={() => setActiveMenu(activeMenu === 'fg' ? null : 'fg')}>
+          <Palette size={12} /> Word Color
         </button>
-      )}
+        {activeMenu === 'fg' && (
+          <div className="rte-palette-popover">
+            <SwatchRow swatches={TEXT_SWATCHES} customHex={customFg} onCustomHex={setCustomFg} onPick={(hex) => { actions.color(hex); setActiveMenu(null); }} />
+          </div>
+        )}
+      </div>
+      <div className="rte-popover-group">
+        <button type="button" className={`btn btn-sm ${activeMenu === 'bg' ? 'btn-primary' : ''}`} onClick={() => setActiveMenu(activeMenu === 'bg' ? null : 'bg')}>
+          <Highlighter size={12} /> Highlight
+        </button>
+        {activeMenu === 'bg' && (
+          <div className="rte-palette-popover">
+            <SwatchRow swatches={PILL_SWATCHES} customHex={customBg} onCustomHex={setCustomBg} onPick={(hex) => { actions.bg(hex); setActiveMenu(null); }} />
+          </div>
+        )}
+      </div>
+      <button type="button" className="btn btn-sm" title="Remove formatting from selected words" onClick={actions.clear}>
+        <Eraser size={12} /> Clear
+      </button>
+      {onEmote && <button type="button" className="btn btn-sm" onClick={onEmote}><Smile size={12} /> Emote</button>}
     </div>
   );
 }
 
-function useSelectionActions(textareaRef, value, onChange, onRequestEmotePicker) {
-  const commitEdit = ({ nextText, nextStart, nextEnd }) => {
-    onChange(nextText);
-    requestAnimationFrame(() => {
-      textareaRef.current?.focus();
-      textareaRef.current?.setSelectionRange(nextStart, nextEnd);
-    });
+function FloatingSelectionBar({ anchor, actions }) {
+  const [mode, setMode] = useState(null);
+  const [fg, setFg] = useState('#38BDF8');
+  const [bg, setBg] = useState('#2563EB');
+  if (!anchor) return null;
+  const preventBlur = (e) => { if (e.target.tagName !== 'INPUT') e.preventDefault(); };
+
+  return (
+    <div className="rte-floating-bar" role="toolbar" aria-label="Quick Selection Styles" style={{ top: `${anchor.top}px`, left: `${anchor.left}px` }} onMouseDown={preventBlur}>
+      <button type="button" className="btn btn-sm" onClick={actions.bold}><strong>B</strong></button>
+      <button type="button" className="btn btn-sm" onClick={actions.italic}><em>I</em></button>
+      <span className="rte-divider" />
+      <button type="button" className={`btn btn-sm ${mode === 'fg' ? 'btn-primary' : ''}`} onClick={() => setMode(mode === 'fg' ? null : 'fg')}><Palette size={12} /> Color</button>
+      <button type="button" className={`btn btn-sm ${mode === 'bg' ? 'btn-primary' : ''}`} onClick={() => setMode(mode === 'bg' ? null : 'bg')}><Highlighter size={12} /> Pill</button>
+      <button type="button" className="btn btn-sm" title="Clear formatting" onClick={actions.clear}><Eraser size={12} /></button>
+      {mode === 'fg' && <SwatchRow swatches={TEXT_SWATCHES} customHex={fg} onCustomHex={setFg} onPick={actions.color} />}
+      {mode === 'bg' && <SwatchRow swatches={PILL_SWATCHES} customHex={bg} onCustomHex={setBg} onPick={actions.bg} />}
+    </div>
+  );
+}
+
+function useVisualEditorController(value, onChange) {
+  const wrapRef = useRef(null);
+  const editorRef = useRef(null);
+  const lastMarkupRef = useRef(null);
+  const savedRangeRef = useRef(null);
+  const [anchor, setAnchor] = useState(null);
+
+  useEffect(() => {
+    if (!editorRef.current || value === lastMarkupRef.current) return;
+    populateEditorDom(editorRef.current, value);
+    lastMarkupRef.current = value;
+  }, [value]);
+
+  const syncToParent = useCallback(() => {
+    if (!editorRef.current) return;
+    lastMarkupRef.current = serializeEditorDom(editorRef.current);
+    onChange(lastMarkupRef.current);
+  }, [onChange]);
+
+  const refreshSelection = useCallback(() => {
+    const live = editorRef.current ? getValidEditorRange(editorRef.current, null) : null;
+    if (live && !live.collapsed && wrapRef.current) {
+      savedRangeRef.current = live.cloneRange();
+      setAnchor(computeFloatingAnchor(editorRef.current, wrapRef.current));
+    } else setAnchor(null);
+  }, []);
+
+  useEffect(() => {
+    document.addEventListener('selectionchange', refreshSelection);
+    return () => document.removeEventListener('selectionchange', refreshSelection);
+  }, [refreshSelection]);
+  const runCmd = (fn) => {
+    const next = fn(editorRef.current, savedRangeRef.current);
+    if (next) savedRangeRef.current = next.cloneRange();
+    syncToParent();
+    refreshSelection();
   };
-  const offsets = () => {
-    const el = textareaRef.current;
-    return [el ? el.selectionStart : value.length, el ? el.selectionEnd : value.length];
+  return { wrapRef, editorRef, lastMarkupRef, anchor, syncToParent, refreshSelection, runCmd };
+}
+
+function bindEditorKeyboardAndPaste(ctrl) {
+  const onKeyDown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      document.execCommand?.('insertText', false, ' ');
+      ctrl.syncToParent();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'b' || e.key === 'B')) {
+      e.preventDefault();
+      ctrl.runCmd((el, r) => toggleBoldOrItalic(el, r, 'bold'));
+    } else if ((e.ctrlKey || e.metaKey) && (e.key === 'i' || e.key === 'I')) {
+      e.preventDefault();
+      ctrl.runCmd((el, r) => toggleBoldOrItalic(el, r, 'italic'));
+    }
   };
-  return {
-    handleWrap: (pre, suf) => commitEdit(wrapTextSelection(value, ...offsets(), pre, suf)),
-    handleEmote: () => {
-      const [s, e] = offsets();
-      onRequestEmotePicker?.((tag) => commitEdit(insertTextAtCursor(value, s, e, tag)));
-    },
+  const onPaste = (e) => {
+    e.preventDefault();
+    const plain = (e.clipboardData?.getData('text/plain') || '').replace(/[\r\n]+/g, ' ');
+    document.execCommand?.('insertText', false, plain);
+    ctrl.syncToParent();
   };
+  return { onKeyDown, onPaste };
 }
 
 export function RichTextEditor({ value, onChange, onRequestEmotePicker }) {
-  const textareaRef = useRef(null);
-  const [inlineColor, setInlineColor] = useState('#38BDF8');
-  const [pillColor, setPillColor] = useState('#2563EB');
-  const { handleWrap, handleEmote } = useSelectionActions(
-    textareaRef,
-    value,
-    onChange,
-    onRequestEmotePicker,
-  );
+  const [topMenu, setTopMenu] = useState(null);
+  const ctrl = useVisualEditorController(value, onChange);
+  const { onKeyDown, onPaste } = bindEditorKeyboardAndPaste(ctrl);
+  const actions = {
+    bold: () => ctrl.runCmd((el, r) => toggleBoldOrItalic(el, r, 'bold')),
+    italic: () => ctrl.runCmd((el, r) => toggleBoldOrItalic(el, r, 'italic')),
+    color: (hex) => ctrl.runCmd((el, r) => applyColorOrHighlightRange(el, r, 'color', hex)),
+    bg: (hex) => ctrl.runCmd((el, r) => applyColorOrHighlightRange(el, r, 'bg', hex)),
+    clear: () => ctrl.runCmd(clearFormattingInRange),
+  };
+  const handleEmote = () => onRequestEmotePicker?.((tag) => {
+    const next = `${ctrl.lastMarkupRef.current || ''}${tag}`;
+    ctrl.lastMarkupRef.current = null;
+    onChange(next);
+  });
 
   return (
-    <div className="field-col">
-      <RichTextToolbar
-        inlineColor={inlineColor}
-        pillColor={pillColor}
-        onInlineColor={setInlineColor}
-        onPillColor={setPillColor}
-        onWrap={handleWrap}
-        onEmoteClick={onRequestEmotePicker ? handleEmote : null}
-      />
-      <textarea
-        ref={textareaRef}
-        aria-label="Message Text"
-        className="rte-textarea"
-        rows={3}
-        value={value}
-        placeholder="Type message text... Select words above to wrap in Bold, Word Color, or Highlight Box."
-        onChange={(e) => onChange(e.target.value)}
-      />
+    <div ref={ctrl.wrapRef} className="rte-visual-wrap">
+      <FloatingSelectionBar anchor={ctrl.anchor} actions={actions} />
+      <FormatActionButtons activeMenu={topMenu} setActiveMenu={setTopMenu} actions={actions} onEmote={onRequestEmotePicker ? handleEmote : null} />
+      <div ref={ctrl.editorRef} role="textbox" aria-label="Message Text" contentEditable suppressContentEditableWarning className="rte-visual-box" data-placeholder="Type your message here... Highlight any word to bold, color, or highlight it." onInput={ctrl.syncToParent} onKeyUp={ctrl.refreshSelection} onMouseUp={ctrl.refreshSelection} onKeyDown={onKeyDown} onPaste={onPaste} />
+      <span className="field-hint">Highlight any words to pop up quick colors &amp; pill highlights, or press Ctrl+B / Ctrl+I.</span>
     </div>
   );
 }
