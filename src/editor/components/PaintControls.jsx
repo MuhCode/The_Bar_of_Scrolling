@@ -1,15 +1,15 @@
 const PAINT_MODES = Object.freeze([
-  { id: 'solid', label: 'Solid', hint: 'Single flat color.' },
-  { id: 'gradient', label: 'Gradient', hint: 'Static multi-color blend at a fixed angle.' },
-  { id: 'flowing', label: 'Flowing', hint: 'Colors glide smoothly across in a continuous loop.' },
-  { id: 'pulse', label: 'Pulse', hint: 'Crossfades smoothly back and forth between two colors.' },
-  { id: 'rainbow', label: 'Rainbow', hint: 'Continuous full-spectrum RGB color shift.' },
+  { id: 'solid', label: 'Solid', hint: 'One clean, steady color.' },
+  { id: 'gradient', label: 'Blend', hint: 'Smooth color blend between 2 or 3 colors.' },
+  { id: 'flowing', label: 'Flowing', hint: 'Your colors glide smoothly across in a loop.' },
+  { id: 'pulse', label: 'Fade', hint: 'Gently fades back and forth between two colors.' },
+  { id: 'rainbow', label: 'Rainbow', hint: 'Cycles continuously through all rainbow colors.' },
 ]);
 
 const OUTLINE_MODE_ITEMS = Object.freeze([
-  { id: 'solid', label: 'Solid', hint: 'Single crisp edge stroke color.' },
-  { id: 'pulse', label: 'Pulse', hint: 'Pulses smoothly between two stroke colors.' },
-  { id: 'rainbow', label: 'Rainbow', hint: 'Cycles letter outline through RGB spectrum.' },
+  { id: 'solid', label: 'Solid', hint: 'One steady outline color around letters.' },
+  { id: 'pulse', label: 'Fade', hint: 'Gently fades back and forth between two outline colors.' },
+  { id: 'rainbow', label: 'Rainbow', hint: 'Cycles the letter outline through rainbow colors.' },
 ]);
 
 function LabeledColorInput({ label, value, onChange }) {
@@ -50,7 +50,7 @@ function PaintColorSwatches({ mode, colors, onUpdateColors }) {
         </>
       )}
       {canUseThird && !c3 && (
-        <button type="button" className="btn btn-sm" onClick={() => onUpdateColors([c1, c2, '#A855F7'])}>+ 3rd Color</button>
+        <button type="button" className="btn btn-sm" onClick={() => onUpdateColors([c1, c2, '#A855F7'])}>+ Add 3rd Color</button>
       )}
     </div>
   );
@@ -62,8 +62,8 @@ function PaintMotionSliders({ paint, onChange }) {
 
   return (
     <>
-      {showAngle && <SliderField label="Gradient Angle" value={paint.angleDeg} min={0} max={360} unit="°" onChange={(angleDeg) => onChange({ ...paint, angleDeg })} />}
-      {showSpeed && <SliderField label="Shift Cycle Duration (lower = faster)" value={paint.speedSec} min={0.5} max={15} step={0.5} unit="s" onChange={(speedSec) => onChange({ ...paint, speedSec })} />}
+      {showAngle && <SliderField label="Blend Direction" value={paint.angleDeg} min={0} max={360} unit="°" onChange={(angleDeg) => onChange({ ...paint, angleDeg })} />}
+      {showSpeed && <SliderField label="Animation Speed (lower = faster)" value={paint.speedSec} min={0.5} max={15} step={0.5} unit="s" onChange={(speedSec) => onChange({ ...paint, speedSec })} />}
     </>
   );
 }
@@ -103,11 +103,11 @@ function OutlineActiveControls({ outline, onChange }) {
       <span className="field-hint">{activeMeta.hint}</span>
       {outline.mode !== 'rainbow' && (
         <div className="preset-row">
-          <LabeledColorInput label="Border Color 1" value={c1} onChange={(hex) => onChange({ ...outline, colors: [hex, c2] })} />
-          {outline.mode === 'pulse' && <LabeledColorInput label="Border Color 2" value={c2} onChange={(hex) => onChange({ ...outline, colors: [c1, hex] })} />}
+          <LabeledColorInput label="Outline Color 1" value={c1} onChange={(hex) => onChange({ ...outline, colors: [hex, c2] })} />
+          {outline.mode === 'pulse' && <LabeledColorInput label="Outline Color 2" value={c2} onChange={(hex) => onChange({ ...outline, colors: [c1, hex] })} />}
         </div>
       )}
-      {needsSpeed && <SliderField label="Outline Shift Duration" value={outline.speedSec} min={0.5} max={15} step={0.5} unit="s" onChange={(speedSec) => onChange({ ...outline, speedSec })} />}
+      {needsSpeed && <SliderField label="Outline Animation Speed (lower = faster)" value={outline.speedSec} min={0.5} max={15} step={0.5} unit="s" onChange={(speedSec) => onChange({ ...outline, speedSec })} />}
     </div>
   );
 }
@@ -118,9 +118,9 @@ export function OutlineEditorFields({ outline, globalWidthPx, onChange }) {
       <div className="field-row">
         <label className="field-row" style={{ gap: 6, cursor: 'pointer' }}>
           <input type="checkbox" checked={outline.enabled} onChange={(e) => onChange({ ...outline, enabled: e.target.checked })} />
-          <span>Enable Letter Border (Outline)</span>
+          <span>Show Outline Around Letters</span>
         </label>
-        <span className="field-hint">Global width: {globalWidthPx}px</span>
+        <span className="field-hint">Thickness: {globalWidthPx}px</span>
       </div>
       {outline.enabled && <OutlineActiveControls outline={outline} onChange={onChange} />}
     </div>

@@ -20,11 +20,11 @@ function InspectorHeaderBar({ index, enabled, onToggleEnabled, onBack, onDelete 
       <button type="button" className="btn btn-sm" onClick={onBack}>
         <ArrowLeft size={13} /> Back to Messages
       </button>
-      <strong>Message #{index + 1}</strong>
+      <strong>Editing Message #{index + 1}</strong>
       <div className="field-row" style={{ gap: 6 }}>
         <label className="field-row" style={{ gap: 5, cursor: 'pointer' }}>
           <input type="checkbox" checked={enabled} onChange={(e) => onToggleEnabled(e.target.checked)} />
-          <span>Enabled</span>
+          <span>Show on Stream</span>
         </label>
         <button type="button" className="btn btn-icon btn-sm btn-danger" title="Delete this message" onClick={onDelete}>
           <Trash2 size={13} />
@@ -38,17 +38,21 @@ function CadenceScheduleSection({ cadenceEvery, onChangeCadence }) {
   const isPinned = cadenceEvery >= 2;
   return (
     <div className="inspector-section">
-      <SectionBanner tag="Schedule Rule" title="When This Message Plays" description="Keep in the standard rotation/shuffle pool, or pin it to appear every Nth message." />
-      <div className="field-row">
+      <SectionBanner
+        tag="Repeat Timing"
+        title="How Often This Message Shows Up"
+        description="Leave in normal rotation, or pin this message so it pops up every few messages (great for Discord or sponsor reminders)."
+      />
+      <div className="field-row" style={{ flexWrap: 'wrap' }}>
         <div className="segmented">
-          <button type="button" className={`segmented-btn ${!isPinned ? 'is-active' : ''}`} onClick={() => onChangeCadence(0)}>Standard Pool</button>
-          <button type="button" className={`segmented-btn ${isPinned ? 'is-active' : ''}`} onClick={() => onChangeCadence(3)}>Every N Messages</button>
+          <button type="button" className={`segmented-btn ${!isPinned ? 'is-active' : ''}`} onClick={() => onChangeCadence(0)}>Normal Rotation</button>
+          <button type="button" className={`segmented-btn ${isPinned ? 'is-active' : ''}`} onClick={() => onChangeCadence(3)}>Pin Every Few Messages</button>
         </div>
         {isPinned && (
           <div className="field-row" style={{ gap: 6 }}>
-            <span className="field-label">Every</span>
-            <input type="number" aria-label="Repeat Every N Messages" className="input-number" style={{ width: 64 }} min={2} max={50} value={cadenceEvery} onChange={(e) => onChangeCadence(Math.max(2, Number(e.target.value) || 2))} />
-            <span className="field-label">msgs</span>
+            <span className="field-label">Show every</span>
+            <input type="number" aria-label="Repeat Every N Messages" className="input-number" style={{ width: 58 }} min={2} max={50} value={cadenceEvery} onChange={(e) => onChangeCadence(Math.max(2, Number(e.target.value) || 2))} />
+            <span className="field-label">messages</span>
           </div>
         )}
       </div>
@@ -69,16 +73,28 @@ export function MessageEditorView({
     <section className="inspector-panel" aria-label="Single Message Editor">
       <InspectorHeaderBar index={index} enabled={message.enabled} onToggleEnabled={(enabled) => onPatchMessage({ enabled })} onBack={onBack} onDelete={onDeleteMessage} />
       <div className="inspector-section">
-        <SectionBanner tag="Text Content" title="Message Copy & Inline Tags" description="Highlight specific words below and click a toolbar tag to bold, recolor, or box just those words." />
+        <SectionBanner
+          tag="Message Text"
+          title="What This Message Says"
+          description="Type your message below. Highlight any word first and click Bold, Word Color, or Highlight Box to style just that word."
+        />
         <RichTextEditor value={message.text} onChange={(text) => onPatchMessage({ text })} onRequestEmotePicker={onRequestEmotePicker} />
       </div>
       <CadenceScheduleSection cadenceEvery={message.cadenceEvery} onChangeCadence={(cadenceEvery) => onPatchMessage({ cadenceEvery })} />
       <div className="inspector-section">
-        <SectionBanner tag="Text Fill" title="Inside Letter Color" description="Sets the main fill color, static gradient, or animated color shift across this message." />
+        <SectionBanner
+          tag="Letter Color"
+          title="Main Text Color"
+          description="Changes the color inside the letters for this message—choose one solid color, a blend, or a moving color effect."
+        />
         <PaintEditorFields paint={message.fill} onChange={(fill) => onPatchMessage({ fill })} />
       </div>
       <div className="inspector-section">
-        <SectionBanner tag="Text Border" title="Letter Outline Color" description="Sets this message's edge stroke color or color pulse. Stroke thickness stays shared in Global Readability." />
+        <SectionBanner
+          tag="Letter Outline"
+          title="Border Around Letters"
+          description="Adds a border around each letter so it stays readable over bright games. (Outline thickness is shared across all messages.)"
+        />
         <OutlineEditorFields outline={message.outline} globalWidthPx={globalOutlineWidthPx} onChange={(outline) => onPatchMessage({ outline })} />
       </div>
     </section>

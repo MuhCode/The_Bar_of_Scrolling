@@ -49,12 +49,12 @@ describe('Editor UI, Drill-Down Message Editor & Preview Scaling', () => {
     fireEvent.click(editButtons[0]);
 
     expect(screen.getByLabelText('Single Message Editor')).not.toBeNull();
-    expect(screen.getByText('Text Fill')).not.toBeNull();
-    expect(screen.getByText('Text Border')).not.toBeNull();
-    expect(screen.getByText('Schedule Rule')).not.toBeNull();
+    expect(screen.getByText('Letter Color')).not.toBeNull();
+    expect(screen.getByText('Letter Outline')).not.toBeNull();
+    expect(screen.getByText('Repeat Timing')).not.toBeNull();
 
-    // Set message cadence to Every N Messages (defaults to Every 3)
-    fireEvent.click(screen.getByRole('button', { name: 'Every N Messages' }));
+    // Set message cadence to Pin Every Few Messages (defaults to Every 3)
+    fireEvent.click(screen.getByRole('button', { name: 'Pin Every Few Messages' }));
 
     // Edit message copy and return to message list
     const textarea = screen.getByLabelText('Message Text');

@@ -22,16 +22,16 @@ function PlaybackModeHeader({ randomize, onToggleRandomize }) {
   return (
     <div className="field-col" style={{ paddingBottom: 6, borderBottom: '1px solid var(--border-subtle)' }}>
       <div className="field-row">
-        <span className="field-label">Playback Order</span>
-        <div className="segmented" role="group" aria-label="Playback Order">
-          <button type="button" className={`segmented-btn ${!randomize ? 'is-active' : ''}`} onClick={() => onToggleRandomize(false)}>In Order</button>
+        <span className="field-label">Message Order</span>
+        <div className="segmented" role="group" aria-label="Message Order">
+          <button type="button" className={`segmented-btn ${!randomize ? 'is-active' : ''}`} onClick={() => onToggleRandomize(false)}>In List Order</button>
           <button type="button" className={`segmented-btn ${randomize ? 'is-active' : ''}`} onClick={() => onToggleRandomize(true)}>Shuffle</button>
         </div>
       </div>
       <span className="field-hint">
         {randomize
-          ? 'Shuffles standard messages with no back-to-back repeats; "Every N" items still fire on schedule.'
-          : 'Plays messages top-to-bottom; "Every N" items still fire on their exact interval.'}
+          ? 'Mixes up your messages randomly without repeating the same one twice in a row. Pinned messages still show up right on time.'
+          : 'Plays your messages from top to bottom in the order listed below.'}
       </span>
     </div>
   );
@@ -56,7 +56,7 @@ function MessageRowItem({ msg, index, total, onPatch, onEdit, onMove, onDelete, 
         <GripVertical size={13} />
       </span>
       <input type="checkbox" aria-label={`Enable message ${index + 1}`} checked={msg.enabled} onChange={(e) => onPatch({ enabled: e.target.checked })} />
-      <span title={`Fill: ${msg.fill?.mode || 'solid'}`} style={swatchStyle} />
+      <span title={`Color style: ${msg.fill?.mode || 'solid'}`} style={swatchStyle} />
       <button type="button" className="msg-row-preview" onClick={onEdit}>{msg.text.trim() || '(Empty message)'}</button>
       {msg.cadenceEvery >= 2 && <span className="tag-chip">Every {msg.cadenceEvery}</span>}
       <MessageRowActions index={index} total={total} onEdit={onEdit} onMove={onMove} onDelete={onDelete} />
@@ -72,12 +72,12 @@ export function MessageList({ messages, randomizeMessages, defaultColor, onToggl
   const handleAdd = () => { const fresh = createDefaultMessage('New ticker message', defaultColor); onChangeMessages([...messages, fresh]); onSelectMessage(fresh.id); };
 
   return (
-    <Accordion title="Messages" defaultOpen={true} badge={`${enabledCount}/${messages.length}`}>
+    <Accordion title="Messages" defaultOpen={true} badge={`${enabledCount} active`}>
       <PlaybackModeHeader randomize={randomizeMessages} onToggleRandomize={onToggleRandomize} />
       {messages.map((msg, idx) => (
         <MessageRowItem key={msg.id} msg={msg} index={idx} total={messages.length} onPatch={(p) => patchMsg(msg.id, p)} onEdit={() => onSelectMessage(msg.id)} onMove={(to) => onChangeMessages(reorderMessages(messages, idx, to))} onDelete={() => onChangeMessages(messages.filter((m) => m.id !== msg.id))} onDragStart={setDragIdx} onDropAt={handleDrop} />
       ))}
-      <button type="button" className="btn" style={{ width: '100%' }} onClick={handleAdd}><Plus size={13} /> Add Message</button>
+      <button type="button" className="btn" style={{ width: '100%' }} onClick={handleAdd}><Plus size={13} /> Add New Message</button>
     </Accordion>
   );
 }

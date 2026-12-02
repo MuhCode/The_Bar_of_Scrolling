@@ -3,12 +3,19 @@ import { Accordion } from './Accordion.jsx';
 import { PaintEditorFields } from './PaintControls.jsx';
 
 const SEPARATOR_PRESETS = Object.freeze(['•', '★', '|', '◆', '//']);
-const FONT_WEIGHTS = Object.freeze([400, 500, 600, 700, 800, 900]);
 const BORDER_EDGES = Object.freeze([
   { id: 'top-bottom', label: 'Top & Bottom' },
   { id: 'all', label: 'All 4 Sides' },
-  { id: 'top', label: 'Top' },
-  { id: 'bottom', label: 'Bottom' },
+  { id: 'top', label: 'Top Only' },
+  { id: 'bottom', label: 'Bottom Only' },
+]);
+const WEIGHT_LABELS = Object.freeze([
+  { value: 400, label: 'Normal' },
+  { value: 500, label: 'Medium' },
+  { value: 600, label: 'Semi-Bold' },
+  { value: 700, label: 'Bold' },
+  { value: 800, label: 'Extra Bold' },
+  { value: 900, label: 'Heavy' },
 ]);
 
 function RangeControl({ label, value, min, max, step = 1, unit = '', onChange }) {
@@ -18,48 +25,26 @@ function RangeControl({ label, value, min, max, step = 1, unit = '', onChange })
         <span className="field-label">{label}</span>
         <span>{`${value}${unit}`}</span>
       </div>
-      <input
-        type="range"
-        aria-label={label}
-        className="input-range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-      />
+      <input type="range" aria-label={label} className="input-range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
     </div>
   );
 }
 
 function FontFamilyField({ family, onUpdateFont }) {
   const isCurated = CURATED_GOOGLE_FONTS.includes(family);
-  const handleSelect = (val) =>
-    onUpdateFont({ family: val === '__custom__' ? 'Segoe UI' : val });
+  const handleSelect = (val) => onUpdateFont({ family: val === '__custom__' ? 'Segoe UI' : val });
 
   return (
     <div className="field-col">
-      <span className="field-label">Font Family</span>
-      <select
-        aria-label="Font Family"
-        className="input-select"
-        value={isCurated ? family : '__custom__'}
-        onChange={(e) => handleSelect(e.target.value)}
-      >
+      <span className="field-label">Font Style</span>
+      <select aria-label="Font Family" className="input-select" value={isCurated ? family : '__custom__'} onChange={(e) => handleSelect(e.target.value)}>
         {CURATED_GOOGLE_FONTS.map((n) => (
           <option key={n} value={n}>{n}</option>
         ))}
-        <option value="__custom__">Custom System Font...</option>
+        <option value="__custom__">Use a Font Installed on My PC...</option>
       </select>
       {!isCurated && (
-        <input
-          type="text"
-          aria-label="Custom Font Name"
-          className="input-text"
-          value={family}
-          placeholder="e.g. Segoe UI, Impact"
-          onChange={(e) => onUpdateFont({ family: e.target.value })}
-        />
+        <input type="text" aria-label="Custom Font Name" className="input-text" value={family} placeholder="Type font name (e.g. Segoe UI, Impact)" onChange={(e) => onUpdateFont({ family: e.target.value })} />
       )}
     </div>
   );
@@ -67,19 +52,19 @@ function FontFamilyField({ family, onUpdateFont }) {
 
 function TypographySection({ font, onUpdateFont }) {
   return (
-    <Accordion title="Typography" defaultOpen={false}>
+    <Accordion title="Font & Text Size" defaultOpen={false}>
       <FontFamilyField family={font.family} onUpdateFont={onUpdateFont} />
-      <RangeControl label="Font Size" value={font.sizePx} min={12} max={120} unit="px" onChange={(sizePx) => onUpdateFont({ sizePx })} />
+      <RangeControl label="Text Size" value={font.sizePx} min={12} max={120} unit="px" onChange={(sizePx) => onUpdateFont({ sizePx })} />
       <div className="field-row">
-        <span className="field-label">Font Weight</span>
-        <select aria-label="Font Weight" className="input-select" style={{ width: 96 }} value={font.weight} onChange={(e) => onUpdateFont({ weight: Number(e.target.value) })}>
-          {FONT_WEIGHTS.map((w) => (
-            <option key={w} value={w}>{w}</option>
+        <span className="field-label">Boldness</span>
+        <select aria-label="Font Weight" className="input-select" style={{ width: 112 }} value={font.weight} onChange={(e) => onUpdateFont({ weight: Number(e.target.value) })}>
+          {WEIGHT_LABELS.map((w) => (
+            <option key={w.value} value={w.value}>{w.label}</option>
           ))}
         </select>
-        <label className="input-color-labeled" title="Default fill color for newly added messages">
+        <label className="input-color-labeled" title="Starting color used when you add a brand-new message">
           <input type="color" aria-label="Default Text Color" className="input-color" value={font.defaultColor} onChange={(e) => onUpdateFont({ defaultColor: e.target.value })} />
-          <span>New Msg Fill</span>
+          <span>Default Color</span>
         </label>
       </div>
     </Accordion>
@@ -88,22 +73,22 @@ function TypographySection({ font, onUpdateFont }) {
 
 function BarBackgroundSection({ background, onUpdateBg }) {
   return (
-    <Accordion title="Scroll Bar Background" defaultOpen={false}>
+    <Accordion title="Bar Background" defaultOpen={false}>
       <div className="field-row">
         <label className="field-row" style={{ gap: 6, cursor: 'pointer' }}>
           <input type="checkbox" checked={background.enabled} onChange={(e) => onUpdateBg({ enabled: e.target.checked })} />
-          <span>Show Background Bar</span>
+          <span>Show Background Strip Behind Text</span>
         </label>
         <label className="input-color-labeled">
           <input type="color" aria-label="Background Color" className="input-color" value={background.color} disabled={!background.enabled} onChange={(e) => onUpdateBg({ color: e.target.value })} />
-          <span>Bar Color</span>
+          <span>Strip Color</span>
         </label>
       </div>
       {background.enabled && (
         <>
-          <RangeControl label="Bar Opacity" value={Math.round(background.opacity * 100)} min={0} max={100} unit="%" onChange={(pct) => onUpdateBg({ opacity: pct / 100 })} />
-          <RangeControl label="Vertical Padding" value={background.paddingY} min={0} max={48} unit="px" onChange={(paddingY) => onUpdateBg({ paddingY })} />
-          <RangeControl label="Corner Radius" value={background.borderRadiusPx} min={0} max={48} unit="px" onChange={(borderRadiusPx) => onUpdateBg({ borderRadiusPx })} />
+          <RangeControl label="Background Solidness" value={Math.round(background.opacity * 100)} min={0} max={100} unit="%" onChange={(pct) => onUpdateBg({ opacity: pct / 100 })} />
+          <RangeControl label="Top & Bottom Space" value={background.paddingY} min={0} max={48} unit="px" onChange={(paddingY) => onUpdateBg({ paddingY })} />
+          <RangeControl label="Rounded Corners" value={background.borderRadiusPx} min={0} max={48} unit="px" onChange={(borderRadiusPx) => onUpdateBg({ borderRadiusPx })} />
         </>
       )}
     </Accordion>
@@ -112,15 +97,15 @@ function BarBackgroundSection({ background, onUpdateBg }) {
 
 function BarBorderSection({ barBorder, onUpdateBorder }) {
   return (
-    <Accordion title="Scroll Bar Border" defaultOpen={false}>
+    <Accordion title="Bar Border & Color Effects" defaultOpen={false}>
       <label className="field-row" style={{ justifyContent: 'flex-start', gap: 6, cursor: 'pointer' }}>
         <input type="checkbox" checked={barBorder.enabled} onChange={(e) => onUpdateBorder({ enabled: e.target.checked })} />
-        <span>Enable Whole-Bar Border</span>
+        <span>Add Border Around the Whole Bar</span>
       </label>
       {barBorder.enabled && (
         <>
           <div className="field-col">
-            <span className="field-label">Border Edges</span>
+            <span className="field-label">Where Border Appears</span>
             <div className="segmented" role="group" aria-label="Border Edges">
               {BORDER_EDGES.map((edge) => (
                 <button key={edge.id} type="button" className={`segmented-btn ${barBorder.placement === edge.id ? 'is-active' : ''}`} onClick={() => onUpdateBorder({ placement: edge.id })}>
@@ -139,14 +124,14 @@ function BarBorderSection({ barBorder, onUpdateBorder }) {
 
 function GlobalReadabilitySection({ readability, onUpdateReadability }) {
   return (
-    <Accordion title="Universal Readability" defaultOpen={false}>
-      <RangeControl label="Universal Letter Outline Width" value={readability.outlineWidthPx} min={0} max={8} unit="px" onChange={(outlineWidthPx) => onUpdateReadability({ outlineWidthPx })} />
+    <Accordion title="Outline Thickness & Shadow" defaultOpen={false}>
+      <RangeControl label="Letter Outline Thickness (All Messages)" value={readability.outlineWidthPx} min={0} max={8} unit="px" onChange={(outlineWidthPx) => onUpdateReadability({ outlineWidthPx })} />
       <span className="field-hint">
-        Outline on/off and outline colors are customized per message inside each message&apos;s Edit screen.
+        Controls how thick letter borders are across the whole bar. To change a message&apos;s outline color, click Edit on that message.
       </span>
       <label className="field-row" style={{ justifyContent: 'flex-start', gap: 6, cursor: 'pointer' }}>
         <input type="checkbox" checked={readability.shadowEnabled} onChange={(e) => onUpdateReadability({ shadowEnabled: e.target.checked })} />
-        <span>Enable Drop Shadow</span>
+        <span>Add Soft Drop Shadow Behind Text</span>
       </label>
     </Accordion>
   );
@@ -154,12 +139,12 @@ function GlobalReadabilitySection({ readability, onUpdateReadability }) {
 
 function SeparatorPlaybackSection({ separator, speedPxPerSec, direction, onUpdateSeparator, onUpdateRoot }) {
   return (
-    <Accordion title="Separator & Speed" defaultOpen={false}>
+    <Accordion title="Divider Icon & Scroll Speed" defaultOpen={false}>
       <div className="field-row">
-        <input type="text" aria-label="Separator Symbol" className="input-text" value={separator.text} onChange={(e) => onUpdateSeparator({ text: e.target.value })} />
+        <input type="text" aria-label="Separator Symbol" className="input-text" value={separator.text} placeholder="Symbol between messages" onChange={(e) => onUpdateSeparator({ text: e.target.value })} />
         <label className="input-color-labeled">
           <input type="color" aria-label="Separator Color" className="input-color" value={separator.color} onChange={(e) => onUpdateSeparator({ color: e.target.value })} />
-          <span>Color</span>
+          <span>Icon Color</span>
         </label>
       </div>
       <div className="preset-row">
@@ -169,16 +154,17 @@ function SeparatorPlaybackSection({ separator, speedPxPerSec, direction, onUpdat
           </button>
         ))}
       </div>
-      <RangeControl label="Separator Spacing" value={separator.spacingPx} min={4} max={200} unit="px" onChange={(spacingPx) => onUpdateSeparator({ spacingPx })} />
-      <RangeControl label="Scroll Speed" value={speedPxPerSec} min={10} max={400} unit=" px/s" onChange={(next) => onUpdateRoot({ speedPxPerSec: next })} />
+      <RangeControl label="Space Around Divider Icon" value={separator.spacingPx} min={4} max={200} unit="px" onChange={(spacingPx) => onUpdateSeparator({ spacingPx })} />
+      <RangeControl label="Scrolling Speed" value={speedPxPerSec} min={10} max={400} unit=" px/s" onChange={(next) => onUpdateRoot({ speedPxPerSec: next })} />
       <div className="field-row">
         <span className="field-label">Scroll Direction</span>
         <div className="segmented">
-          {['rtl', 'ltr'].map((dir) => (
-            <button key={dir} type="button" className={`segmented-btn ${direction === dir ? 'is-active' : ''}`} onClick={() => onUpdateRoot({ direction: dir })}>
-              {dir.toUpperCase()}
-            </button>
-          ))}
+          <button type="button" className={`segmented-btn ${direction === 'rtl' ? 'is-active' : ''}`} onClick={() => onUpdateRoot({ direction: 'rtl' })}>
+            &larr; Right to Left
+          </button>
+          <button type="button" className={`segmented-btn ${direction === 'ltr' ? 'is-active' : ''}`} onClick={() => onUpdateRoot({ direction: 'ltr' })}>
+            Left to Right &rarr;
+          </button>
         </div>
       </div>
     </Accordion>
