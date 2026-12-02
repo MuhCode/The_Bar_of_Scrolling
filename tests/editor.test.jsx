@@ -44,9 +44,16 @@ describe('Editor UI, Drill-Down Message Editor & Preview Scaling', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Shuffle' }));
     expect(screen.getByText('UNPUSHED')).not.toBeNull();
 
+    expect(screen.queryByLabelText('Selected Message Sample')).toBeNull();
+
     // Open Single-Message Editor for first message
     const editButtons = screen.getAllByRole('button', { name: /Edit/i });
     fireEvent.click(editButtons[0]);
+
+    // Both the main scrolling ticker preview AND the separate still message sample box must be visible
+    expect(screen.getByLabelText('Live Preview')).not.toBeNull();
+    const sampleBox = screen.getByLabelText('Selected Message Sample');
+    expect(sampleBox).not.toBeNull();
 
     expect(screen.getByLabelText('Single Message Editor')).not.toBeNull();
     expect(screen.getByText('Letter Color')).not.toBeNull();
@@ -56,10 +63,13 @@ describe('Editor UI, Drill-Down Message Editor & Preview Scaling', () => {
     // Set message cadence to Pin Every Few Messages (defaults to Every 3)
     fireEvent.click(screen.getByRole('button', { name: 'Pin Every Few Messages' }));
 
-    // Edit message copy and return to message list
+    // Edit message copy and verify the separate sample box updates live
     const textarea = screen.getByLabelText('Message Text');
     fireEvent.change(textarea, { target: { value: 'Follow on Twitch!' } });
+    expect(sampleBox.textContent).toContain('Follow on Twitch!');
+
     fireEvent.click(screen.getByRole('button', { name: /Back to Messages/i }));
+    expect(screen.queryByLabelText('Selected Message Sample')).toBeNull();
 
     expect(screen.getByText('Every 3')).not.toBeNull();
 

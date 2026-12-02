@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Radio } from 'lucide-react';
 import { MessageEditorView } from './components/MessageEditorView.jsx';
 import { MessageList } from './components/MessageList.jsx';
+import { MessageSampleBox } from './components/MessageSampleBox.jsx';
 import { PreviewBar } from './components/PreviewBar.jsx';
 import { ProfileBar } from './components/ProfileBar.jsx';
 import { StylePanel } from './components/StylePanel.jsx';
@@ -42,10 +43,8 @@ function ActionFooter({ isDirty, toastText, onPushLive }) {
   );
 }
 
-function LeftControlsColumn({ draftProfile, selectedMsgId, onSelectMsg, onChangeProfile, onOpenEmote }) {
+function LeftControlsColumn({ draftProfile, activeMsg, activeIdx, onSelectMsg, onChangeProfile, onOpenEmote }) {
   const messages = draftProfile.messages;
-  const activeIdx = messages.findIndex((m) => m.id === selectedMsgId);
-  const activeMsg = activeIdx >= 0 ? messages[activeIdx] : null;
 
   if (activeMsg) {
     const patchActive = (p) => onChangeProfile({ ...draftProfile, messages: messages.map((m) => (m.id === activeMsg.id ? { ...m, ...p } : m)) });
@@ -71,15 +70,19 @@ export function App({ renderEmotePicker = null, renderExportModal = null }) {
 
   useEffect(() => { setSelectedMsgId(null); }, [mgr.draftProfile.id]);
 
+  const activeIdx = mgr.draftProfile.messages.findIndex((m) => m.id === selectedMsgId);
+  const activeMsg = activeIdx >= 0 ? mgr.draftProfile.messages[activeIdx] : null;
+
   return (
     <div className="editor-shell">
       <ProfileBar profiles={mgr.appState.profiles} activeProfile={mgr.draftProfile} liveProfileId={mgr.liveProfileId} isDirty={mgr.isDirty} onSwitchProfile={mgr.handleSwitchProfile} onCreateProfile={mgr.handleCreateProfile} onDuplicateProfile={mgr.handleDuplicateProfile} onRenameProfile={mgr.handleRenameProfile} onDeleteProfile={mgr.handleDeleteProfile} onOpenExport={() => setIsExportOpen(true)} />
       <main className="editor-workspace">
         <div className="editor-controls-col">
-          <LeftControlsColumn draftProfile={mgr.draftProfile} selectedMsgId={selectedMsgId} onSelectMsg={setSelectedMsgId} onChangeProfile={mgr.setDraftProfile} onOpenEmote={renderEmotePicker ? (cb) => setEmoteCb(() => cb) : null} />
+          <LeftControlsColumn draftProfile={mgr.draftProfile} activeMsg={activeMsg} activeIdx={activeIdx} onSelectMsg={setSelectedMsgId} onChangeProfile={mgr.setDraftProfile} onOpenEmote={renderEmotePicker ? (cb) => setEmoteCb(() => cb) : null} />
         </div>
         <div className="editor-preview-col">
           <PreviewBar draftProfile={mgr.draftProfile} />
+          {activeMsg && <MessageSampleBox draftProfile={mgr.draftProfile} message={activeMsg} index={activeIdx} />}
           <ObsSetupHintCard onOpenExport={() => setIsExportOpen(true)} />
         </div>
       </main>
