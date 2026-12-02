@@ -1,3 +1,13 @@
+import {
+  cleanHex,
+  createDefaultBarBorder,
+  createDefaultOutline,
+  createDefaultPaint,
+  validateBarBorder,
+  validateOutline,
+  validatePaint,
+} from './colorSchema.js';
+
 export const SCHEMA_VERSION = 1;
 
 export const CURATED_GOOGLE_FONTS = Object.freeze([
@@ -24,9 +34,9 @@ const BOUNDS = Object.freeze({
   borderRadiusPx: { min: 0, max: 100 },
   spacingPx: { min: 4, max: 200 },
   outlineWidthPx: { min: 0, max: 8 },
+  cadenceEvery: { min: 2, max: 50 },
 });
 
-const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 const RGBA_COLOR_RE =
   /^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$/;
 
@@ -42,11 +52,7 @@ export function clampNumber(value, min, max, fallback) {
 }
 
 export function sanitizeHexColor(value, fallback) {
-  if (typeof value !== 'string') {
-    return fallback;
-  }
-  const trimmed = value.trim();
-  return HEX_COLOR_RE.test(trimmed) ? trimmed : fallback;
+  return cleanHex(value, fallback);
 }
 
 export function sanitizeShadowColor(value, fallback) {
@@ -54,7 +60,7 @@ export function sanitizeShadowColor(value, fallback) {
     return fallback;
   }
   const trimmed = value.trim();
-  if (HEX_COLOR_RE.test(trimmed) || RGBA_COLOR_RE.test(trimmed)) {
+  if (cleanHex(trimmed, '') || RGBA_COLOR_RE.test(trimmed)) {
     return trimmed;
   }
   return fallback;
@@ -73,20 +79,21 @@ function createUniqueId(prefix) {
   return `${prefix}_${Date.now()}_${rand}`;
 }
 
+export function createDefaultMessage(text = 'New ticker message', fillHex = '#FFFFFF') {
+  return {
+    id: createUniqueId('msg'),
+    text,
+    enabled: true,
+    cadenceEvery: 0,
+    fill: createDefaultPaint(cleanHex(fillHex, '#FFFFFF'), '#38BDF8'),
+    outline: createDefaultOutline('#000000', '#38BDF8'),
+  };
+}
+
 function createStarterMessages() {
   return [
-    {
-      id: createUniqueId('msg'),
-      text: 'Welcome to the stream! Follow for live notifications.',
-      color: '',
-      enabled: true,
-    },
-    {
-      id: createUniqueId('msg'),
-      text: 'Join the community Discord: **!discord**',
-      color: '',
-      enabled: true,
-    },
+    createDefaultMessage('Welcome to the stream! Follow for live notifications.'),
+    createDefaultMessage('Join the community Discord: **!discord**'),
   ];
 }
 
@@ -98,10 +105,9 @@ export function createDefaultProfile(name = 'General') {
     updatedAt: Date.now(),
     speedPxPerSec: 90,
     direction: 'rtl',
+    randomizeMessages: false,
     font: { family: 'Inter', sizePx: 32, weight: 700, defaultColor: '#FFFFFF' },
     readability: {
-      outlineEnabled: true,
-      outlineColor: '#000000',
       outlineWidthPx: 2,
       shadowEnabled: true,
       shadowColor: 'rgba(0, 0, 0, 0.75)',
@@ -109,11 +115,12 @@ export function createDefaultProfile(name = 'General') {
     background: {
       enabled: true,
       color: '#18181B',
-      opacity: 0.8,
+      opacity: 0.85,
       paddingY: 10,
       borderRadiusPx: 0,
     },
-    separator: { text: '★', color: '#38BDF8', spacingPx: 32 },
+    barBorder: createDefaultBarBorder(),
+    separator: { text: '•', color: '#38BDF8', spacingPx: 32 },
     messages: createStarterMessages(),
   };
 }
@@ -131,18 +138,8 @@ function validateFont(rawFont, defaults) {
   const src = isPlainObject(rawFont) ? rawFont : {};
   return {
     family: sanitizeNonEmptyString(src.family, defaults.family),
-    sizePx: clampNumber(
-      src.sizePx,
-      BOUNDS.fontSizePx.min,
-      BOUNDS.fontSizePx.max,
-      defaults.sizePx,
-    ),
-    weight: clampNumber(
-      src.weight,
-      BOUNDS.fontWeight.min,
-      BOUNDS.fontWeight.max,
-      defaults.weight,
-    ),
+    sizePx: clampNumber(src.sizePx, BOUNDS.fontSizePx.min, BOUNDS.fontSizePx.max, defaults.sizePx),
+    weight: clampNumber(src.weight, BOUNDS.fontWeight.min, BOUNDS.fontWeight.max, defaults.weight),
     defaultColor: sanitizeHexColor(src.defaultColor, defaults.defaultColor),
   };
 }
@@ -150,11 +147,6 @@ function validateFont(rawFont, defaults) {
 function validateReadability(rawReadability, defaults) {
   const src = isPlainObject(rawReadability) ? rawReadability : {};
   return {
-    outlineEnabled:
-      typeof src.outlineEnabled === 'boolean'
-        ? src.outlineEnabled
-        : defaults.outlineEnabled,
-    outlineColor: sanitizeHexColor(src.outlineColor, defaults.outlineColor),
     outlineWidthPx: clampNumber(
       src.outlineWidthPx,
       BOUNDS.outlineWidthPx.min,
@@ -162,9 +154,7 @@ function validateReadability(rawReadability, defaults) {
       defaults.outlineWidthPx,
     ),
     shadowEnabled:
-      typeof src.shadowEnabled === 'boolean'
-        ? src.shadowEnabled
-        : defaults.shadowEnabled,
+      typeof src.shadowEnabled === 'boolean' ? src.shadowEnabled : defaults.shadowEnabled,
     shadowColor: sanitizeShadowColor(src.shadowColor, defaults.shadowColor),
   };
 }
@@ -174,18 +164,8 @@ function validateBackground(rawBackground, defaults) {
   return {
     enabled: typeof src.enabled === 'boolean' ? src.enabled : defaults.enabled,
     color: sanitizeHexColor(src.color, defaults.color),
-    opacity: clampNumber(
-      src.opacity,
-      BOUNDS.opacity.min,
-      BOUNDS.opacity.max,
-      defaults.opacity,
-    ),
-    paddingY: clampNumber(
-      src.paddingY,
-      BOUNDS.paddingY.min,
-      BOUNDS.paddingY.max,
-      defaults.paddingY,
-    ),
+    opacity: clampNumber(src.opacity, BOUNDS.opacity.min, BOUNDS.opacity.max, defaults.opacity),
+    paddingY: clampNumber(src.paddingY, BOUNDS.paddingY.min, BOUNDS.paddingY.max, defaults.paddingY),
     borderRadiusPx: clampNumber(
       src.borderRadiusPx,
       BOUNDS.borderRadiusPx.min,
@@ -200,35 +180,41 @@ function validateSeparator(rawSeparator, defaults) {
   return {
     text: typeof src.text === 'string' ? src.text : defaults.text,
     color: sanitizeHexColor(src.color, defaults.color),
-    spacingPx: clampNumber(
-      src.spacingPx,
-      BOUNDS.spacingPx.min,
-      BOUNDS.spacingPx.max,
-      defaults.spacingPx,
-    ),
+    spacingPx: clampNumber(src.spacingPx, BOUNDS.spacingPx.min, BOUNDS.spacingPx.max, defaults.spacingPx),
   };
 }
 
-function validateSingleMessage(rawMsg, index) {
+function validateCadence(rawCadence) {
+  if (typeof rawCadence !== 'number' || !Number.isFinite(rawCadence) || rawCadence < 2) {
+    return 0;
+  }
+  return Math.round(clampNumber(rawCadence, BOUNDS.cadenceEvery.min, BOUNDS.cadenceEvery.max, 0));
+}
+
+function validateSingleMessage(rawMsg, index, fallbackFillHex, legacyReadability) {
   const src = isPlainObject(rawMsg) ? rawMsg : {};
-  const fallbackId = `msg_${index + 1}`;
-  const color =
-    typeof src.color === 'string' && src.color.trim() !== ''
-      ? sanitizeHexColor(src.color, '')
-      : '';
+  const legacyHex = cleanHex(src.color, fallbackFillHex);
+  const legacyOutlineEnabled =
+    typeof legacyReadability?.outlineEnabled === 'boolean' ? legacyReadability.outlineEnabled : true;
+  const legacyOutlineHex = cleanHex(legacyReadability?.outlineColor, '#000000');
+
   return {
-    id: sanitizeNonEmptyString(src.id, fallbackId),
+    id: sanitizeNonEmptyString(src.id, `msg_${index + 1}`),
     text: typeof src.text === 'string' ? src.text : '',
-    color,
     enabled: typeof src.enabled === 'boolean' ? src.enabled : true,
+    cadenceEvery: validateCadence(src.cadenceEvery),
+    fill: validatePaint(src.fill, legacyHex, '#38BDF8'),
+    outline: validateOutline(src.outline, legacyOutlineEnabled, legacyOutlineHex),
   };
 }
 
-function validateMessages(rawMessages, fallbackMessages) {
+function validateMessages(rawMessages, fallbackMessages, defaultFillHex, legacyReadability) {
   if (!Array.isArray(rawMessages)) {
     return fallbackMessages;
   }
-  return rawMessages.map((item, idx) => validateSingleMessage(item, idx));
+  return rawMessages.map((item, idx) =>
+    validateSingleMessage(item, idx, defaultFillHex, legacyReadability),
+  );
 }
 
 export function validateProfile(raw) {
@@ -236,7 +222,7 @@ export function validateProfile(raw) {
   if (!isPlainObject(raw)) {
     return defaults;
   }
-
+  const font = validateFont(raw.font, defaults.font);
   const updatedAt =
     typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt)
       ? raw.updatedAt
@@ -253,11 +239,13 @@ export function validateProfile(raw) {
       defaults.speedPxPerSec,
     ),
     direction: raw.direction === 'ltr' ? 'ltr' : 'rtl',
-    font: validateFont(raw.font, defaults.font),
+    randomizeMessages: Boolean(raw.randomizeMessages),
+    font,
     readability: validateReadability(raw.readability, defaults.readability),
     background: validateBackground(raw.background, defaults.background),
+    barBorder: validateBarBorder(raw.barBorder),
     separator: validateSeparator(raw.separator, defaults.separator),
-    messages: validateMessages(raw.messages, defaults.messages),
+    messages: validateMessages(raw.messages, defaults.messages, font.defaultColor, raw.readability),
   };
 }
 
@@ -265,21 +253,14 @@ export function validateAppState(raw) {
   if (!isPlainObject(raw)) {
     return createDefaultAppState();
   }
-
   const rawProfiles = Array.isArray(raw.profiles) ? raw.profiles : [];
-  const validProfiles = rawProfiles
-    .filter((item) => isPlainObject(item))
-    .map((item) => validateProfile(item));
-
-  const profiles =
-    validProfiles.length > 0 ? validProfiles : [createDefaultProfile('General')];
-
-  const hasActiveMatch = profiles.some((p) => p.id === raw.activeProfileId);
-  const activeProfileId = hasActiveMatch ? raw.activeProfileId : profiles[0].id;
+  const validProfiles = rawProfiles.filter(isPlainObject).map(validateProfile);
+  const profiles = validProfiles.length > 0 ? validProfiles : [createDefaultProfile('General')];
+  const hasMatch = profiles.some((p) => p.id === raw.activeProfileId);
 
   return {
     version: SCHEMA_VERSION,
-    activeProfileId,
+    activeProfileId: hasMatch ? raw.activeProfileId : profiles[0].id,
     profiles,
   };
 }
