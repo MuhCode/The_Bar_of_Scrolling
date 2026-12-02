@@ -3,7 +3,6 @@ import { Eraser, Highlighter, Palette, Smile } from 'lucide-react';
 import {
   applyColorOrHighlightRange,
   clearFormattingInRange,
-  computeFloatingAnchor,
   getValidEditorRange,
   toggleBoldOrItalic,
 } from '../richTextCommands.js';
@@ -16,8 +15,8 @@ import {
 
 export { insertTextAtCursor, wrapTextSelection };
 
-const TEXT_SWATCHES = Object.freeze(['#FFFFFF', '#38BDF8', '#FACC15', '#4ADE80', '#FB7185', '#C084FC']);
-const PILL_SWATCHES = Object.freeze(['#2563EB', '#DC2626', '#16A34A', '#D97706', '#7C3AED', '#0F172A']);
+const TEXT_SWATCHES = Object.freeze(['#E4E4E7', '#38BDF8', '#FACC15', '#4ADE80', '#FB7185', '#C084FC']);
+const PILL_SWATCHES = Object.freeze(['#2563EB', '#DC2626', '#16A34A', '#D97706', '#7C3AED', '#27272A']);
 
 function SwatchRow({ swatches, customHex, onCustomHex, onPick }) {
   return (
@@ -43,11 +42,11 @@ function FormatActionButtons({ activeMenu, setActiveMenu, actions, onEmote }) {
 
   return (
     <div className="rte-toolbar" onMouseDown={preventBlur}>
-      <button type="button" className="btn btn-sm" title="Bold (Ctrl+B)" onClick={actions.bold}><strong>B</strong></button>
-      <button type="button" className="btn btn-sm" title="Italic (Ctrl+I)" onClick={actions.italic}><em>I</em></button>
+      <button type="button" className="btn btn-sm" title="Bold (Ctrl+B)" onClick={actions.bold}><strong>B</strong> Bold</button>
+      <button type="button" className="btn btn-sm" title="Italic (Ctrl+I)" onClick={actions.italic}><em>I</em> Italic</button>
       <div className="rte-popover-group">
-        <button type="button" className={`btn btn-sm ${activeMenu === 'fg' ? 'btn-primary' : ''}`} onClick={() => setActiveMenu(activeMenu === 'fg' ? null : 'fg')}>
-          <Palette size={12} /> Word Color
+        <button type="button" className={`btn btn-sm ${activeMenu === 'fg' ? 'btn-active-tab' : ''}`} onClick={() => setActiveMenu(activeMenu === 'fg' ? null : 'fg')}>
+          <Palette size={14} /> Word Color
         </button>
         {activeMenu === 'fg' && (
           <div className="rte-palette-popover">
@@ -56,8 +55,8 @@ function FormatActionButtons({ activeMenu, setActiveMenu, actions, onEmote }) {
         )}
       </div>
       <div className="rte-popover-group">
-        <button type="button" className={`btn btn-sm ${activeMenu === 'bg' ? 'btn-primary' : ''}`} onClick={() => setActiveMenu(activeMenu === 'bg' ? null : 'bg')}>
-          <Highlighter size={12} /> Highlight
+        <button type="button" className={`btn btn-sm ${activeMenu === 'bg' ? 'btn-active-tab' : ''}`} onClick={() => setActiveMenu(activeMenu === 'bg' ? null : 'bg')}>
+          <Highlighter size={14} /> Highlight
         </button>
         {activeMenu === 'bg' && (
           <div className="rte-palette-popover">
@@ -66,40 +65,17 @@ function FormatActionButtons({ activeMenu, setActiveMenu, actions, onEmote }) {
         )}
       </div>
       <button type="button" className="btn btn-sm" title="Remove formatting from selected words" onClick={actions.clear}>
-        <Eraser size={12} /> Clear
+        <Eraser size={14} /> Clear
       </button>
-      {onEmote && <button type="button" className="btn btn-sm" onClick={onEmote}><Smile size={12} /> Emote</button>}
-    </div>
-  );
-}
-
-function FloatingSelectionBar({ anchor, actions }) {
-  const [mode, setMode] = useState(null);
-  const [fg, setFg] = useState('#38BDF8');
-  const [bg, setBg] = useState('#2563EB');
-  if (!anchor) return null;
-  const preventBlur = (e) => { if (e.target.tagName !== 'INPUT') e.preventDefault(); };
-
-  return (
-    <div className="rte-floating-bar" role="toolbar" aria-label="Quick Selection Styles" style={{ top: `${anchor.top}px`, left: `${anchor.left}px` }} onMouseDown={preventBlur}>
-      <button type="button" className="btn btn-sm" onClick={actions.bold}><strong>B</strong></button>
-      <button type="button" className="btn btn-sm" onClick={actions.italic}><em>I</em></button>
-      <span className="rte-divider" />
-      <button type="button" className={`btn btn-sm ${mode === 'fg' ? 'btn-primary' : ''}`} onClick={() => setMode(mode === 'fg' ? null : 'fg')}><Palette size={12} /> Color</button>
-      <button type="button" className={`btn btn-sm ${mode === 'bg' ? 'btn-primary' : ''}`} onClick={() => setMode(mode === 'bg' ? null : 'bg')}><Highlighter size={12} /> Pill</button>
-      <button type="button" className="btn btn-sm" title="Clear formatting" onClick={actions.clear}><Eraser size={12} /></button>
-      {mode === 'fg' && <SwatchRow swatches={TEXT_SWATCHES} customHex={fg} onCustomHex={setFg} onPick={actions.color} />}
-      {mode === 'bg' && <SwatchRow swatches={PILL_SWATCHES} customHex={bg} onCustomHex={setBg} onPick={actions.bg} />}
+      {onEmote && <button type="button" className="btn btn-sm" onClick={onEmote}><Smile size={14} /> Emote</button>}
     </div>
   );
 }
 
 function useVisualEditorController(value, onChange) {
-  const wrapRef = useRef(null);
   const editorRef = useRef(null);
   const lastMarkupRef = useRef(null);
   const savedRangeRef = useRef(null);
-  const [anchor, setAnchor] = useState(null);
 
   useEffect(() => {
     if (!editorRef.current || value === lastMarkupRef.current) return;
@@ -113,25 +89,20 @@ function useVisualEditorController(value, onChange) {
     onChange(lastMarkupRef.current);
   }, [onChange]);
 
-  const refreshSelection = useCallback(() => {
+  const rememberSelection = useCallback(() => {
     const live = editorRef.current ? getValidEditorRange(editorRef.current, null) : null;
-    if (live && !live.collapsed && wrapRef.current) {
+    if (live && !live.collapsed) {
       savedRangeRef.current = live.cloneRange();
-      setAnchor(computeFloatingAnchor(editorRef.current, wrapRef.current));
-    } else setAnchor(null);
+    }
   }, []);
 
-  useEffect(() => {
-    document.addEventListener('selectionchange', refreshSelection);
-    return () => document.removeEventListener('selectionchange', refreshSelection);
-  }, [refreshSelection]);
   const runCmd = (fn) => {
     const next = fn(editorRef.current, savedRangeRef.current);
     if (next) savedRangeRef.current = next.cloneRange();
     syncToParent();
-    refreshSelection();
   };
-  return { wrapRef, editorRef, lastMarkupRef, anchor, syncToParent, refreshSelection, runCmd };
+
+  return { editorRef, lastMarkupRef, syncToParent, rememberSelection, runCmd };
 }
 
 function bindEditorKeyboardAndPaste(ctrl) {
@@ -177,11 +148,9 @@ export function RichTextEditor({ value, onChange, onRequestEmotePicker }) {
   });
 
   return (
-    <div ref={ctrl.wrapRef} className="rte-visual-wrap">
-      <FloatingSelectionBar anchor={ctrl.anchor} actions={actions} />
+    <div className="rte-visual-wrap">
       <FormatActionButtons activeMenu={topMenu} setActiveMenu={setTopMenu} actions={actions} onEmote={onRequestEmotePicker ? handleEmote : null} />
-      <div ref={ctrl.editorRef} role="textbox" aria-label="Message Text" contentEditable suppressContentEditableWarning className="rte-visual-box" data-placeholder="Type your message here... Highlight any word to bold, color, or highlight it." onInput={ctrl.syncToParent} onKeyUp={ctrl.refreshSelection} onMouseUp={ctrl.refreshSelection} onKeyDown={onKeyDown} onPaste={onPaste} />
-      <span className="field-hint">Highlight any words to pop up quick colors &amp; pill highlights, or press Ctrl+B / Ctrl+I.</span>
+      <div ref={ctrl.editorRef} role="textbox" aria-label="Message Text" contentEditable suppressContentEditableWarning className="rte-visual-box" data-placeholder="Type your message here... Select words and use the buttons above to style them." onInput={ctrl.syncToParent} onKeyUp={ctrl.rememberSelection} onMouseUp={ctrl.rememberSelection} onKeyDown={onKeyDown} onPaste={onPaste} />
     </div>
   );
 }

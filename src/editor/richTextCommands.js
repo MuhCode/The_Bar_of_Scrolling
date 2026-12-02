@@ -162,20 +162,3 @@ export function clearFormattingInRange(editorEl, savedRange) {
   }
   return null;
 }
-
-export function computeFloatingAnchor(editorEl, wrapEl) {
-  const sel = window.getSelection?.();
-  if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
-  const range = sel.getRangeAt(0);
-  if (!isInsideEditor(editorEl, range.commonAncestorContainer)) return null;
-
-  const rect = range.getBoundingClientRect();
-  const wrapRect = wrapEl.getBoundingClientRect();
-  if (rect.width === 0 && rect.height === 0) {
-    return { top: 4, left: 8 };
-  }
-  const rawLeft = rect.left - wrapRect.left + rect.width / 2;
-  const clampedLeft = Math.max(120, Math.min(wrapRect.width - 120, rawLeft));
-  const top = Math.max(4, rect.top - wrapRect.top - 42);
-  return { top, left: clampedLeft };
-}
