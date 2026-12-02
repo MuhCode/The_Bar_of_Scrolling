@@ -1,164 +1,193 @@
+import { parseMessageTokens } from '../shared/parser.js';
+import {
+  mergeAdjacentRuns,
+  populateEditorDom,
+  runsToMarkup,
+  serializeEditorDom,
+  tokensToFlatRuns,
+} from './richTextModel.js';
+
 function isInsideEditor(editorEl, node) {
   return Boolean(editorEl && node && (node === editorEl || editorEl.contains(node)));
 }
 
-export function getValidEditorRange(editorEl, fallbackRange = null) {
-  const sel = window.getSelection?.();
-  if (sel && sel.rangeCount > 0) {
-    const live = sel.getRangeAt(0);
-    if (isInsideEditor(editorEl, live.commonAncestorContainer)) {
-      return live;
+function measureOffsetToPoint(root, targetNode, targetOffset) {
+  let total = 0;
+  let found = false;
+
+  const walk = (node) => {
+    if (found) return;
+    if (node === targetNode) {
+      if (node.nodeType === 3) {
+        total += targetOffset;
+      } else {
+        for (let i = 0; i < targetOffset; i += 1) walk(node.childNodes[i]);
+      }
+      found = true;
+      return;
     }
-  }
-  if (fallbackRange && isInsideEditor(editorEl, fallbackRange.commonAncestorContainer)) {
-    return fallbackRange;
-  }
-  return null;
+    if (node.nodeType === 3) {
+      total += (node.textContent || '').replace(/\u200B/g, '').length;
+    } else if (node.nodeType === 1 && node.tagName.toUpperCase() === 'IMG') {
+      total += 1;
+    } else if (node.nodeType === 1) {
+      for (const child of node.childNodes) walk(child);
+    }
+  };
+
+  walk(root);
+  return total;
 }
 
-export function restoreSelectionRange(range) {
-  if (!range || !window.getSelection) return;
+export function getEditorSelectionOffsets(editorEl) {
+  const sel = window.getSelection?.();
+  if (!sel || sel.rangeCount === 0) return null;
+  const range = sel.getRangeAt(0);
+  if (!isInsideEditor(editorEl, range.commonAncestorContainer)) return null;
+  const start = measureOffsetToPoint(editorEl, range.startContainer, range.startOffset);
+  const end = measureOffsetToPoint(editorEl, range.endContainer, range.endOffset);
+  return start <= end ? { start, end } : { start: end, end: start };
+}
+
+function locateDomPoint(editorEl, charOffset) {
+  let remaining = Math.max(0, charOffset);
+  let fallbackNode = editorEl;
+  let fallbackIdx = editorEl.childNodes.length;
+
+  const search = (node) => {
+    if (node.nodeType === 3) {
+      const len = (node.textContent || '').length;
+      if (remaining <= len) return { node, offset: remaining };
+      remaining -= len;
+      fallbackNode = node;
+      fallbackIdx = len;
+      return null;
+    }
+    if (node.nodeType === 1 && node.tagName.toUpperCase() === 'IMG') {
+      const parent = node.parentNode;
+      const idx = Array.prototype.indexOf.call(parent.childNodes, node);
+      if (remaining === 0) return { node: parent, offset: idx };
+      remaining -= 1;
+      if (remaining === 0) return { node: parent, offset: idx + 1 };
+      return null;
+    }
+    for (const child of node.childNodes) {
+      const hit = search(child);
+      if (hit) return hit;
+    }
+    return null;
+  };
+
+  return search(editorEl) || { node: fallbackNode, offset: fallbackIdx };
+}
+
+export function restoreEditorSelectionOffsets(editorEl, start, end) {
+  if (!editorEl || !window.getSelection) return null;
+  const doc = editorEl.ownerDocument || document;
+  const p1 = locateDomPoint(editorEl, start);
+  const p2 = locateDomPoint(editorEl, end);
+  const range = doc.createRange();
+  range.setStart(p1.node, p1.offset);
+  range.setEnd(p2.node, p2.offset);
   const sel = window.getSelection();
   sel.removeAllRanges();
   sel.addRange(range);
+  return range;
 }
 
-function stripConflictingFormatting(fragment, attrToClear) {
-  const selector = attrToClear === 'rtColor' ? '[data-rt-color]' : '[data-rt-bg]';
-  for (const el of Array.from(fragment.querySelectorAll(selector))) {
-    if (attrToClear === 'rtColor') {
-      delete el.dataset.rtColor;
-      el.style.color = '';
-    } else {
-      delete el.dataset.rtBg;
-      el.classList.remove('rte-pill');
-      el.style.backgroundColor = '';
+function splitRunsAtOffsets(runs, start, end) {
+  const sliced = [];
+  let cursor = 0;
+
+  for (const run of runs) {
+    const len = run.kind === 'emote' ? 1 : run.text.length;
+    const runStart = cursor;
+    const runEnd = cursor + len;
+    cursor = runEnd;
+
+    if (run.kind === 'emote' || runEnd <= start || runStart >= end) {
+      sliced.push({ ...run, inRange: runStart >= start && runEnd <= end });
+      continue;
     }
-    if (!el.dataset.rtColor && !el.dataset.rtBg && !el.getAttribute('class')) {
-      el.replaceWith(...el.childNodes);
-    }
+    const cut1 = Math.max(0, start - runStart);
+    const cut2 = Math.min(len, end - runStart);
+    if (cut1 > 0) sliced.push({ ...run, text: run.text.slice(0, cut1), inRange: false });
+    if (cut2 > cut1) sliced.push({ ...run, text: run.text.slice(cut1, cut2), inRange: true });
+    if (cut2 < len) sliced.push({ ...run, text: run.text.slice(cut2), inRange: false });
   }
+  return sliced;
 }
 
-export function toggleBoldOrItalic(editorEl, savedRange, tagType) {
-  const range = getValidEditorRange(editorEl, savedRange);
-  if (!range || range.collapsed) return null;
-  restoreSelectionRange(range);
-
-  const cmd = tagType === 'bold' ? 'bold' : 'italic';
-  if (typeof document.execCommand === 'function') {
-    try {
-      if (document.execCommand(cmd, false, null)) {
-        return getValidEditorRange(editorEl, null);
-      }
-    } catch {
-      // Fallback to DOM range wrapping below
-    }
-  }
-
-  const doc = editorEl.ownerDocument || document;
-  const tagName = tagType === 'bold' ? 'strong' : 'em';
-  const parentEl = range.commonAncestorContainer.parentElement;
-  const existing = parentEl?.closest?.(tagName);
-  if (existing && editorEl.contains(existing)) {
-    const kids = Array.from(existing.childNodes);
-    existing.replaceWith(...kids);
-    const next = doc.createRange();
-    if (kids.length > 0) {
-      next.setStartBefore(kids[0]);
-      next.setEndAfter(kids[kids.length - 1]);
-    }
-    restoreSelectionRange(next);
-    return next;
-  }
-
-  const wrapper = doc.createElement(tagName);
-  wrapper.appendChild(range.extractContents());
-  range.insertNode(wrapper);
-  const next = doc.createRange();
-  next.selectNodeContents(wrapper);
-  restoreSelectionRange(next);
-  return next;
+export function formatMarkupRange(markup, start, end, mutator) {
+  if (end <= start) return markup;
+  const baseRuns = mergeAdjacentRuns(tokensToFlatRuns(parseMessageTokens(markup || '')));
+  const pieces = splitRunsAtOffsets(baseRuns, start, end);
+  const selectedTextRuns = pieces.filter((r) => r.inRange && r.kind === 'text');
+  const nextRuns = pieces.map((piece) => {
+    const clean = { ...piece };
+    delete clean.inRange;
+    if (!piece.inRange || piece.kind !== 'text') return clean;
+    return mutator(clean, selectedTextRuns);
+  });
+  return runsToMarkup(nextRuns);
 }
 
-export function applyColorOrHighlightRange(editorEl, savedRange, kind, hex) {
-  const range = getValidEditorRange(editorEl, savedRange);
-  if (!range || range.collapsed) return null;
-
-  const doc = editorEl.ownerDocument || document;
-  const contents = range.extractContents();
-  stripConflictingFormatting(contents, kind === 'color' ? 'rtColor' : 'rtBg');
-
-  const span = doc.createElement('span');
-  if (kind === 'color') {
-    span.dataset.rtColor = hex;
-    span.style.color = hex;
-  } else {
-    span.className = 'rte-pill';
-    span.dataset.rtBg = hex;
-    span.style.backgroundColor = hex;
+function resolveRangeOffsets(editorEl, savedRangeOrOffsets) {
+  if (
+    savedRangeOrOffsets &&
+    typeof savedRangeOrOffsets.start === 'number' &&
+    typeof savedRangeOrOffsets.end === 'number'
+  ) {
+    return savedRangeOrOffsets;
   }
-
-  span.appendChild(contents);
-  range.insertNode(span);
-  const next = doc.createRange();
-  next.selectNodeContents(span);
-  restoreSelectionRange(next);
-  return next;
+  if (savedRangeOrOffsets && typeof savedRangeOrOffsets.startOffset === 'number') {
+    const start = measureOffsetToPoint(
+      editorEl,
+      savedRangeOrOffsets.startContainer,
+      savedRangeOrOffsets.startOffset,
+    );
+    const end = measureOffsetToPoint(
+      editorEl,
+      savedRangeOrOffsets.endContainer,
+      savedRangeOrOffsets.endOffset,
+    );
+    return { start, end };
+  }
+  return getEditorSelectionOffsets(editorEl);
 }
 
-function flattenFragmentToPlain(node, doc, outFrag) {
-  for (const child of Array.from(node.childNodes)) {
-    if (child.nodeType === 3) {
-      outFrag.appendChild(doc.createTextNode(child.textContent || ''));
-    } else if (child.nodeType === 1 && child.tagName.toUpperCase() === 'IMG') {
-      outFrag.appendChild(child.cloneNode(true));
-    } else if (child.nodeType === 1) {
-      flattenFragmentToPlain(child, doc, outFrag);
-    }
-  }
+function applyAndRefreshDom(editorEl, savedSel, mutator) {
+  const offsets = resolveRangeOffsets(editorEl, savedSel);
+  if (!offsets || offsets.end <= offsets.start) return null;
+  const currentMarkup = serializeEditorDom(editorEl);
+  const nextMarkup = formatMarkupRange(currentMarkup, offsets.start, offsets.end, mutator);
+  populateEditorDom(editorEl, nextMarkup);
+  restoreEditorSelectionOffsets(editorEl, offsets.start, offsets.end);
+  return offsets;
 }
 
-function unwrapStyledAncestorsIfFull(editorEl, range) {
-  let node = range.commonAncestorContainer;
-  if (node.nodeType === 3) node = node.parentElement;
-  while (node && node !== editorEl && editorEl.contains(node)) {
-    const parent = node.parentElement;
-    const tag = node.tagName?.toUpperCase();
-    const isStyled =
-      tag === 'STRONG' || tag === 'B' || tag === 'EM' || tag === 'I' || tag === 'SPAN';
-    if (isStyled && node.textContent === range.toString()) {
-      const first = node.firstChild;
-      const last = node.lastChild;
-      node.replaceWith(...node.childNodes);
-      if (first && last) {
-        range.setStartBefore(first);
-        range.setEndAfter(last);
-      }
-    }
-    node = parent;
-  }
+export function toggleBoldOrItalic(editorEl, savedSel, tagType) {
+  const key = tagType === 'bold' ? 'bold' : 'italic';
+  return applyAndRefreshDom(editorEl, savedSel, (run, allSelected) => {
+    const allHaveIt = allSelected.every((r) => Boolean(r[key]));
+    return { ...run, [key]: !allHaveIt };
+  });
 }
 
-export function clearFormattingInRange(editorEl, savedRange) {
-  const range = getValidEditorRange(editorEl, savedRange);
-  if (!range || range.collapsed) return null;
+export function applyColorOrHighlightRange(editorEl, savedSel, kind, hex) {
+  const key = kind === 'color' ? 'color' : 'bg';
+  return applyAndRefreshDom(editorEl, savedSel, (run) => ({
+    ...run,
+    [key]: hex.toUpperCase(),
+  }));
+}
 
-  const doc = editorEl.ownerDocument || document;
-  unwrapStyledAncestorsIfFull(editorEl, range);
-
-  const extracted = range.extractContents();
-  const cleanFrag = doc.createDocumentFragment();
-  flattenFragmentToPlain(extracted, doc, cleanFrag);
-  const insertedNodes = Array.from(cleanFrag.childNodes);
-  range.insertNode(cleanFrag);
-
-  if (insertedNodes.length > 0) {
-    const next = doc.createRange();
-    next.setStartBefore(insertedNodes[0]);
-    next.setEndAfter(insertedNodes[insertedNodes.length - 1]);
-    restoreSelectionRange(next);
-    return next;
-  }
-  return null;
+export function clearFormattingInRange(editorEl, savedSel) {
+  return applyAndRefreshDom(editorEl, savedSel, (run) => ({
+    ...run,
+    bold: false,
+    italic: false,
+    color: '',
+    bg: '',
+  }));
 }

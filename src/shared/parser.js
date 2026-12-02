@@ -47,6 +47,32 @@ function matchEmoteToken(input, pos) {
   };
 }
 
+function findBalancedBracketClose(input, tagType, startPos) {
+  const openPrefix = `[${tagType}:`;
+  const closeTag = `[/${tagType}]`;
+  let depth = 1;
+  let idx = startPos;
+
+  while (idx < input.length) {
+    if (input.startsWith(closeTag, idx)) {
+      depth -= 1;
+      if (depth === 0) return idx;
+      idx += closeTag.length;
+      continue;
+    }
+    if (input.startsWith(openPrefix, idx)) {
+      const nextBracket = input.indexOf(']', idx + openPrefix.length);
+      if (nextBracket !== -1) {
+        depth += 1;
+        idx = nextBracket + 1;
+        continue;
+      }
+    }
+    idx += 1;
+  }
+  return -1;
+}
+
 function matchBracketToken(input, pos) {
   const openMatch = BRACKET_OPEN_RE.exec(input.slice(pos));
   if (!openMatch) {
@@ -56,7 +82,7 @@ function matchBracketToken(input, pos) {
   const color = openMatch[2];
   const contentStart = pos + openMatch[0].length;
   const closeTag = `[/${tagType}]`;
-  const closeIdx = input.indexOf(closeTag, contentStart);
+  const closeIdx = findBalancedBracketClose(input, tagType, contentStart);
   if (closeIdx === -1) {
     return null;
   }
@@ -181,6 +207,7 @@ function createColorElement(token, doc) {
   const safeColor = sanitizeHexColor(token.color, '');
   if (safeColor) {
     span.style.color = safeColor;
+    span.style.webkitTextFillColor = safeColor;
   }
   span.appendChild(renderChildContent(token, doc));
   return span;
