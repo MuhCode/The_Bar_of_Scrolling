@@ -16,19 +16,15 @@ function ObsSetupHintCard({ onOpenExport }) {
     <aside className="setup-hint-card">
       <div className="field-row" style={{ marginBottom: 6 }}>
         <strong style={{ color: 'var(--text-primary)' }}>OBS Quick Setup</strong>
-        {onOpenExport && (
-          <button type="button" className="btn" onClick={onOpenExport}>
-            Export &amp; Links
-          </button>
-        )}
+        <button type="button" className="btn" onClick={onOpenExport}>
+          Export &amp; Links
+        </button>
       </div>
       <div>
-        1. Add <strong>Browser Source</strong> (`1920 x 80`) pointing to{' '}
-        <code>{tickerUrl}</code>
+        1. Add <strong>Browser Source</strong> (`1920 x 80`) pointing to <code>{tickerUrl}</code>
       </div>
       <div>
-        2. Dock this editor via <strong>Docks &rarr; Custom Browser Docks</strong> and click{' '}
-        <strong>Push Live</strong>.
+        2. Dock this editor via <strong>Docks &rarr; Custom Browser Docks</strong> and click <strong>Push Live</strong>.
       </div>
     </aside>
   );
@@ -39,16 +35,11 @@ function ActionFooter({ isDirty, autoPush, toastText, onAutoPush, onPushLive }) 
     <footer className="action-footer">
       <div className="field-row" style={{ gap: 10 }}>
         <label className="field-row" style={{ gap: 6, cursor: 'pointer' }}>
-          <input
-            type="checkbox"
-            checked={autoPush}
-            onChange={(e) => onAutoPush(e.target.checked)}
-          />
+          <input type="checkbox" checked={autoPush} onChange={(e) => onAutoPush(e.target.checked)} />
           <span>Auto-Push</span>
         </label>
         {toastText && <span className="toast-badge">✓ {toastText}</span>}
       </div>
-
       <button type="button" className="btn btn-primary" onClick={onPushLive}>
         <Radio size={14} />
         <span>{isDirty ? 'Push Live • Unsaved' : 'Push Live'}</span>
@@ -57,13 +48,30 @@ function ActionFooter({ isDirty, autoPush, toastText, onAutoPush, onPushLive }) 
   );
 }
 
+function WorkspaceColumns({ draftProfile, onChangeProfile, onOpenEmote, onOpenExport }) {
+  return (
+    <main className="editor-workspace">
+      <div className="editor-controls-col">
+        <MessageList
+          messages={draftProfile.messages}
+          defaultColor={draftProfile.font.defaultColor}
+          onChangeMessages={(messages) => onChangeProfile({ ...draftProfile, messages })}
+          onRequestEmotePicker={onOpenEmote}
+        />
+        <StylePanel draftProfile={draftProfile} onChangeProfile={onChangeProfile} />
+      </div>
+      <div className="editor-preview-col">
+        <PreviewBar draftProfile={draftProfile} />
+        <ObsSetupHintCard onOpenExport={onOpenExport} />
+      </div>
+    </main>
+  );
+}
+
 export function App({ renderEmotePicker = null, renderExportModal = null }) {
   const mgr = useProfileManager();
-  const [emoteCallback, setEmoteCallback] = useState(null);
+  const [emoteCb, setEmoteCb] = useState(null);
   const [isExportOpen, setIsExportOpen] = useState(false);
-
-  const updateMessages = (messages) =>
-    mgr.setDraftProfile({ ...mgr.draftProfile, messages });
 
   return (
     <div className="editor-shell">
@@ -79,29 +87,12 @@ export function App({ renderEmotePicker = null, renderExportModal = null }) {
         onDeleteProfile={mgr.handleDeleteProfile}
         onOpenExport={() => setIsExportOpen(true)}
       />
-
-      <main className="editor-workspace">
-        <div className="editor-controls-col">
-          <MessageList
-            messages={mgr.draftProfile.messages}
-            defaultColor={mgr.draftProfile.font.defaultColor}
-            onChangeMessages={updateMessages}
-            onRequestEmotePicker={
-              renderEmotePicker ? (cb) => setEmoteCallback(() => cb) : null
-            }
-          />
-          <StylePanel
-            draftProfile={mgr.draftProfile}
-            onChangeProfile={mgr.setDraftProfile}
-          />
-        </div>
-
-        <div className="editor-preview-col">
-          <PreviewBar draftProfile={mgr.draftProfile} />
-          <ObsSetupHintCard onOpenExport={() => setIsExportOpen(true)} />
-        </div>
-      </main>
-
+      <WorkspaceColumns
+        draftProfile={mgr.draftProfile}
+        onChangeProfile={mgr.setDraftProfile}
+        onOpenEmote={renderEmotePicker ? (cb) => setEmoteCb(() => cb) : null}
+        onOpenExport={() => setIsExportOpen(true)}
+      />
       <ActionFooter
         isDirty={mgr.isDirty}
         autoPush={mgr.autoPush}
@@ -109,23 +100,8 @@ export function App({ renderEmotePicker = null, renderExportModal = null }) {
         onAutoPush={mgr.setAutoPush}
         onPushLive={mgr.handlePushLive}
       />
-
-      {emoteCallback &&
-        renderEmotePicker?.({
-          onSelect: (tag) => {
-            emoteCallback(tag);
-            setEmoteCallback(null);
-          },
-          onClose: () => setEmoteCallback(null),
-        })}
-
-      {isExportOpen &&
-        renderExportModal?.({
-          appState: mgr.appState,
-          draftProfile: mgr.draftProfile,
-          onImportState: mgr.replaceAppState,
-          onClose: () => setIsExportOpen(false),
-        })}
+      {emoteCb && renderEmotePicker?.({ onSelect: (t) => { emoteCb(t); setEmoteCb(null); }, onClose: () => setEmoteCb(null) })}
+      {isExportOpen && renderExportModal?.({ appState: mgr.appState, draftProfile: mgr.draftProfile, onImportState: mgr.replaceAppState, onClose: () => setIsExportOpen(false) })}
     </div>
   );
 }

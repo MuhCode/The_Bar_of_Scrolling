@@ -17,14 +17,25 @@ export function insertTextAtCursor(text, start, end, snippet) {
   return { nextText, nextStart: cursor, nextEnd: cursor };
 }
 
-function RichTextToolbar({
-  inlineColor,
-  pillColor,
-  onInlineColor,
-  onPillColor,
-  onWrap,
-  onEmoteClick,
-}) {
+function ColorSwatchAction({ label, buttonTitle, color, onColor, onApply, children }) {
+  return (
+    <>
+      <input
+        type="color"
+        aria-label={label}
+        className="input-color"
+        style={{ width: 22, height: 24 }}
+        value={color}
+        onChange={(e) => onColor(e.target.value)}
+      />
+      <button type="button" className="btn btn-icon" title={buttonTitle} onClick={onApply}>
+        {children}
+      </button>
+    </>
+  );
+}
+
+function RichTextToolbar({ inlineColor, pillColor, onInlineColor, onPillColor, onWrap, onEmoteClick }) {
   return (
     <div className="rte-toolbar">
       <button type="button" className="btn btn-icon" title="Bold (**)" onClick={() => onWrap('**', '**')}>
@@ -33,38 +44,12 @@ function RichTextToolbar({
       <button type="button" className="btn btn-icon" title="Italic (*)" onClick={() => onWrap('*', '*')}>
         <Italic size={13} />
       </button>
-      <input
-        type="color"
-        aria-label="Inline Text Color"
-        className="input-color"
-        style={{ width: 22, height: 24 }}
-        value={inlineColor}
-        onChange={(e) => onInlineColor(e.target.value)}
-      />
-      <button
-        type="button"
-        className="btn btn-icon"
-        title="Wrap Inline Color"
-        onClick={() => onWrap(`[color:${inlineColor}]`, '[/color]')}
-      >
+      <ColorSwatchAction label="Inline Text Color" buttonTitle="Wrap Inline Color" color={inlineColor} onColor={onInlineColor} onApply={() => onWrap(`[color:${inlineColor}]`, '[/color]')}>
         <Palette size={13} />
-      </button>
-      <input
-        type="color"
-        aria-label="Highlight Pill Color"
-        className="input-color"
-        style={{ width: 22, height: 24 }}
-        value={pillColor}
-        onChange={(e) => onPillColor(e.target.value)}
-      />
-      <button
-        type="button"
-        className="btn btn-icon"
-        title="Wrap Highlight Pill"
-        onClick={() => onWrap(`[bg:${pillColor}]`, '[/bg]')}
-      >
+      </ColorSwatchAction>
+      <ColorSwatchAction label="Highlight Pill Color" buttonTitle="Wrap Highlight Pill" color={pillColor} onColor={onPillColor} onApply={() => onWrap(`[bg:${pillColor}]`, '[/bg]')}>
         <Highlighter size={13} />
-      </button>
+      </ColorSwatchAction>
       {onEmoteClick && (
         <button type="button" className="btn" style={{ padding: '3px 7px', fontSize: 11 }} onClick={onEmoteClick}>
           <Smile size={13} /> Emote
@@ -74,36 +59,37 @@ function RichTextToolbar({
   );
 }
 
+function useSelectionActions(textareaRef, value, onChange, onRequestEmotePicker) {
+  const commitEdit = ({ nextText, nextStart, nextEnd }) => {
+    onChange(nextText);
+    requestAnimationFrame(() => {
+      textareaRef.current?.focus();
+      textareaRef.current?.setSelectionRange(nextStart, nextEnd);
+    });
+  };
+  const offsets = () => {
+    const el = textareaRef.current;
+    return [el ? el.selectionStart : value.length, el ? el.selectionEnd : value.length];
+  };
+  return {
+    handleWrap: (pre, suf) => commitEdit(wrapTextSelection(value, ...offsets(), pre, suf)),
+    handleEmote: () => {
+      const [s, e] = offsets();
+      onRequestEmotePicker?.((tag) => commitEdit(insertTextAtCursor(value, s, e, tag)));
+    },
+  };
+}
+
 export function RichTextEditor({ value, onChange, onRequestEmotePicker }) {
   const textareaRef = useRef(null);
   const [inlineColor, setInlineColor] = useState('#38BDF8');
   const [pillColor, setPillColor] = useState('#2563EB');
-
-  const commitEdit = ({ nextText, nextStart, nextEnd }) => {
-    onChange(nextText);
-    requestAnimationFrame(() => {
-      const el = textareaRef.current;
-      if (!el) return;
-      el.focus();
-      el.setSelectionRange(nextStart, nextEnd);
-    });
-  };
-
-  const handleWrap = (prefix, suffix) => {
-    const el = textareaRef.current;
-    const start = el ? el.selectionStart : value.length;
-    const end = el ? el.selectionEnd : value.length;
-    commitEdit(wrapTextSelection(value, start, end, prefix, suffix));
-  };
-
-  const handleOpenEmote = () => {
-    const el = textareaRef.current;
-    const start = el ? el.selectionStart : value.length;
-    const end = el ? el.selectionEnd : value.length;
-    onRequestEmotePicker?.((emoteTag) =>
-      commitEdit(insertTextAtCursor(value, start, end, emoteTag)),
-    );
-  };
+  const { handleWrap, handleEmote } = useSelectionActions(
+    textareaRef,
+    value,
+    onChange,
+    onRequestEmotePicker,
+  );
 
   return (
     <div className="field-col">
@@ -113,7 +99,7 @@ export function RichTextEditor({ value, onChange, onRequestEmotePicker }) {
         onInlineColor={setInlineColor}
         onPillColor={setPillColor}
         onWrap={handleWrap}
-        onEmoteClick={onRequestEmotePicker ? handleOpenEmote : null}
+        onEmoteClick={onRequestEmotePicker ? handleEmote : null}
       />
       <textarea
         ref={textareaRef}

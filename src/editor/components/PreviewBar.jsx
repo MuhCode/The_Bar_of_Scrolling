@@ -7,53 +7,60 @@ const BACKDROPS = Object.freeze([
   { id: 'checker', label: 'Grid' },
 ]);
 
+function PreviewToolbar({ backdrop, collapsed, onBackdrop, onToggleCollapse }) {
+  return (
+    <div className="preview-toolbar">
+      <span>Draft Preview</span>
+      <div className="field-row" style={{ gap: 4 }}>
+        {!collapsed &&
+          BACKDROPS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`btn ${backdrop === item.id ? 'btn-primary' : ''}`}
+              style={{ padding: '2px 7px', fontSize: 11 }}
+              onClick={() => onBackdrop(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        <button
+          type="button"
+          className="btn btn-icon"
+          title={collapsed ? 'Show Preview' : 'Hide Preview'}
+          onClick={onToggleCollapse}
+        >
+          {collapsed ? <Eye size={14} /> : <EyeOff size={14} />}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function PreviewBar({ draftProfile }) {
   const [backdrop, setBackdrop] = useState('dark');
   const [collapsed, setCollapsed] = useState(false);
   const iframeRef = useRef(null);
 
-  const postDraftToPreview = useCallback(() => {
-    const win = iframeRef.current?.contentWindow;
-    if (!win) {
-      return;
-    }
-    win.postMessage({ type: 'PREVIEW_PROFILE', payload: draftProfile }, '*');
+  const postDraft = useCallback(() => {
+    iframeRef.current?.contentWindow?.postMessage(
+      { type: 'PREVIEW_PROFILE', payload: draftProfile },
+      '*',
+    );
   }, [draftProfile]);
 
   useEffect(() => {
-    if (!collapsed) {
-      postDraftToPreview();
-    }
-  }, [collapsed, postDraftToPreview]);
+    if (!collapsed) postDraft();
+  }, [collapsed, postDraft]);
 
   return (
     <section className="preview-card" aria-label="Live Preview">
-      <div className="preview-toolbar">
-        <span>Draft Preview</span>
-        <div className="field-row" style={{ gap: 4 }}>
-          {!collapsed &&
-            BACKDROPS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`btn ${backdrop === item.id ? 'btn-primary' : ''}`}
-                style={{ padding: '2px 7px', fontSize: 11 }}
-                onClick={() => setBackdrop(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-          <button
-            type="button"
-            className="btn btn-icon"
-            title={collapsed ? 'Show Preview' : 'Hide Preview'}
-            onClick={() => setCollapsed((prev) => !prev)}
-          >
-            {collapsed ? <Eye size={14} /> : <EyeOff size={14} />}
-          </button>
-        </div>
-      </div>
-
+      <PreviewToolbar
+        backdrop={backdrop}
+        collapsed={collapsed}
+        onBackdrop={setBackdrop}
+        onToggleCollapse={() => setCollapsed((v) => !v)}
+      />
       {!collapsed && (
         <div className={`preview-stage backdrop-${backdrop}`}>
           <iframe
@@ -61,7 +68,7 @@ export function PreviewBar({ draftProfile }) {
             src="./ticker.html"
             title="Live Ticker Preview"
             className="preview-iframe"
-            onLoad={postDraftToPreview}
+            onLoad={postDraft}
           />
         </div>
       )}

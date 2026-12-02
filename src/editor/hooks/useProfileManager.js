@@ -27,35 +27,24 @@ function useBroadcastSync(lastPushedProfile) {
 
   useEffect(() => {
     if (typeof BroadcastChannel === 'undefined') return undefined;
-    let channel = null;
+    let ch = null;
     try {
-      channel = new BroadcastChannel(SYNC_CHANNEL);
-      channelRef.current = channel;
-      channel.addEventListener('message', (e) => {
+      ch = new BroadcastChannel(SYNC_CHANNEL);
+      channelRef.current = ch;
+      ch.addEventListener('message', (e) => {
         if (e.data?.type === 'REQUEST_ACTIVE_PROFILE') {
-          channel.postMessage({
-            type: 'PUSH_PROFILE',
-            payload: latestRef.current,
-            timestamp: Date.now(),
-          });
+          ch.postMessage({ type: 'PUSH_PROFILE', payload: latestRef.current, timestamp: Date.now() });
         }
       });
     } catch (err) {
       console.warn('[editor] BroadcastChannel unavailable:', err);
     }
-    return () => {
-      channel?.close();
-      channelRef.current = null;
-    };
+    return () => { ch?.close(); channelRef.current = null; };
   }, []);
 
   return useCallback((stamped) => {
     try {
-      channelRef.current?.postMessage({
-        type: 'PUSH_PROFILE',
-        payload: stamped,
-        timestamp: stamped.updatedAt,
-      });
+      channelRef.current?.postMessage({ type: 'PUSH_PROFILE', payload: stamped, timestamp: stamped.updatedAt });
     } catch (err) {
       console.warn('[editor] Failed to broadcast PUSH_PROFILE:', err);
     }
@@ -91,12 +80,7 @@ function useCrudHandlers(appState, draftProfile, applyTransition) {
     if (res) applyTransition(res.nextState, res.nextDraft);
   }, [appState, draftProfile.id, applyTransition]);
 
-  return {
-    handleCreateProfile,
-    handleDuplicateProfile,
-    handleRenameProfile,
-    handleDeleteProfile,
-  };
+  return { handleCreateProfile, handleDuplicateProfile, handleRenameProfile, handleDeleteProfile };
 }
 
 function usePushEffects({ autoPush, isDirty, toastText, setToastText, onAutoPush }) {
@@ -113,44 +97,7 @@ function usePushEffects({ autoPush, isDirty, toastText, setToastText, onAutoPush
   }, [autoPush, isDirty, onAutoPush]);
 }
 
-export function useProfileManager() {
-  const [{ state: initState, active: initActive }] = useState(resolveInitialBundle);
-  const [appState, setAppState] = useState(initState);
-  const [draftProfile, setDraftProfile] = useState(initActive);
-  const [lastPushed, setLastPushed] = useState(initActive);
-  const [autoPush, setAutoPush] = useState(false);
-  const [toastText, setToastText] = useState('');
-
-  const postPush = useBroadcastSync(lastPushed);
-  const isDirty = !areProfilesEqual(draftProfile, lastPushed);
-
-  const applyTransition = useCallback((nextState, nextDraft) => {
-    setAppState(nextState);
-    setDraftProfile(nextDraft);
-    saveAppState(nextState);
-  }, []);
-
-  const pushTargetLive = useCallback(
-    (target, baseState) => {
-      const stamped = validateProfile({ ...target, updatedAt: Date.now() });
-      const nextState = upsertProfileInState(baseState, stamped);
-      applyTransition(nextState, stamped);
-      setLastPushed(stamped);
-      saveLiveProfile(stamped);
-      postPush(stamped);
-      setToastText('Live');
-    },
-    [applyTransition, postPush],
-  );
-
-  const handlePushLive = useCallback(
-    () => pushTargetLive(draftProfile, appState),
-    [pushTargetLive, draftProfile, appState],
-  );
-
-  usePushEffects({ autoPush, isDirty, toastText, setToastText, onAutoPush: handlePushLive });
-  const crud = useCrudHandlers(appState, draftProfile, applyTransition);
-
+function useProfileNavigation(appState, draftProfile, pushTargetLive, applyTransition) {
   const handleSwitchProfile = useCallback(
     (id, pushNow = false) => {
       const saved = upsertProfileInState(appState, draftProfile);
@@ -165,25 +112,42 @@ export function useProfileManager() {
 
   const replaceAppState = useCallback(
     (next) => {
-      const active =
-        next.profiles.find((p) => p.id === next.activeProfileId) || next.profiles[0];
+      const active = next.profiles.find((p) => p.id === next.activeProfileId) || next.profiles[0];
       applyTransition(next, active);
     },
     [applyTransition],
   );
 
+  return { handleSwitchProfile, replaceAppState };
+}
+
+export function useProfileManager() {
+  const [{ state: initState, active: initActive }] = useState(resolveInitialBundle);
+  const [appState, setAppState] = useState(initState);
+  const [draftProfile, setDraftProfile] = useState(initActive);
+  const [lastPushed, setLastPushed] = useState(initActive);
+  const [autoPush, setAutoPush] = useState(false);
+  const [toastText, setToastText] = useState('');
+
+  const postPush = useBroadcastSync(lastPushed);
+  const isDirty = !areProfilesEqual(draftProfile, lastPushed);
+  const applyTransition = useCallback((nextState, nextDraft) => {
+    setAppState(nextState); setDraftProfile(nextDraft); saveAppState(nextState);
+  }, []);
+
+  const pushTargetLive = useCallback((target, baseState) => {
+    const stamped = validateProfile({ ...target, updatedAt: Date.now() });
+    applyTransition(upsertProfileInState(baseState, stamped), stamped);
+    setLastPushed(stamped); saveLiveProfile(stamped); postPush(stamped); setToastText('Live');
+  }, [applyTransition, postPush]);
+
+  const handlePushLive = useCallback(() => pushTargetLive(draftProfile, appState), [pushTargetLive, draftProfile, appState]);
+  usePushEffects({ autoPush, isDirty, toastText, setToastText, onAutoPush: handlePushLive });
+  const crud = useCrudHandlers(appState, draftProfile, applyTransition);
+  const nav = useProfileNavigation(appState, draftProfile, pushTargetLive, applyTransition);
+
   return {
-    appState,
-    draftProfile,
-    setDraftProfile,
-    liveProfileId: lastPushed.id,
-    isDirty,
-    autoPush,
-    setAutoPush,
-    toastText,
-    handlePushLive,
-    handleSwitchProfile,
-    replaceAppState,
-    ...crud,
+    appState, draftProfile, setDraftProfile, liveProfileId: lastPushed.id,
+    isDirty, autoPush, setAutoPush, toastText, handlePushLive, ...crud, ...nav,
   };
 }

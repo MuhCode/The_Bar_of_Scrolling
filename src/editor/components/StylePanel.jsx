@@ -81,14 +81,7 @@ function TypographySection({ font, onUpdateFont }) {
   return (
     <Accordion title="Typography & Colors" defaultOpen={false}>
       <FontFamilyField family={font.family} onUpdateFont={onUpdateFont} />
-      <RangeControl
-        label="Font Size"
-        value={font.sizePx}
-        min={12}
-        max={120}
-        unit="px"
-        onChange={(sizePx) => onUpdateFont({ sizePx })}
-      />
+      <RangeControl label="Font Size" value={font.sizePx} min={12} max={120} unit="px" onChange={(sizePx) => onUpdateFont({ sizePx })} />
       <div className="field-row">
         <span className="field-label">Font Weight</span>
         <select
@@ -128,30 +121,9 @@ function BarFields({ background, onUpdateBg }) {
       />
       {background.enabled && (
         <>
-          <RangeControl
-            label="Bar Opacity"
-            value={Math.round(background.opacity * 100)}
-            min={0}
-            max={100}
-            unit="%"
-            onChange={(pct) => onUpdateBg({ opacity: pct / 100 })}
-          />
-          <RangeControl
-            label="Vertical Padding"
-            value={background.paddingY}
-            min={0}
-            max={48}
-            unit="px"
-            onChange={(paddingY) => onUpdateBg({ paddingY })}
-          />
-          <RangeControl
-            label="Corner Radius"
-            value={background.borderRadiusPx}
-            min={0}
-            max={48}
-            unit="px"
-            onChange={(borderRadiusPx) => onUpdateBg({ borderRadiusPx })}
-          />
+          <RangeControl label="Bar Opacity" value={Math.round(background.opacity * 100)} min={0} max={100} unit="%" onChange={(pct) => onUpdateBg({ opacity: pct / 100 })} />
+          <RangeControl label="Vertical Padding" value={background.paddingY} min={0} max={48} unit="px" onChange={(paddingY) => onUpdateBg({ paddingY })} />
+          <RangeControl label="Corner Radius" value={background.borderRadiusPx} min={0} max={48} unit="px" onChange={(borderRadiusPx) => onUpdateBg({ borderRadiusPx })} />
         </>
       )}
     </>
@@ -170,21 +142,10 @@ function ReadabilityFields({ readability, onUpdateReadability }) {
         onColor={(outlineColor) => onUpdateReadability({ outlineColor })}
       />
       {readability.outlineEnabled && (
-        <RangeControl
-          label="Outline Width"
-          value={readability.outlineWidthPx}
-          min={0}
-          max={8}
-          unit="px"
-          onChange={(outlineWidthPx) => onUpdateReadability({ outlineWidthPx })}
-        />
+        <RangeControl label="Outline Width" value={readability.outlineWidthPx} min={0} max={8} unit="px" onChange={(outlineWidthPx) => onUpdateReadability({ outlineWidthPx })} />
       )}
       <label className="field-row" style={{ justifyContent: 'flex-start', gap: 6 }}>
-        <input
-          type="checkbox"
-          checked={readability.shadowEnabled}
-          onChange={(e) => onUpdateReadability({ shadowEnabled: e.target.checked })}
-        />
+        <input type="checkbox" checked={readability.shadowEnabled} onChange={(e) => onUpdateReadability({ shadowEnabled: e.target.checked })} />
         <span>Drop Shadow</span>
       </label>
     </>
@@ -195,42 +156,17 @@ function SeparatorFields({ separator, onUpdateSeparator }) {
   return (
     <>
       <div className="field-row">
-        <input
-          type="text"
-          aria-label="Separator Symbol"
-          className="input-text"
-          value={separator.text}
-          onChange={(e) => onUpdateSeparator({ text: e.target.value })}
-        />
-        <input
-          type="color"
-          aria-label="Separator Color"
-          className="input-color"
-          value={separator.color}
-          onChange={(e) => onUpdateSeparator({ color: e.target.value })}
-        />
+        <input type="text" aria-label="Separator Symbol" className="input-text" value={separator.text} onChange={(e) => onUpdateSeparator({ text: e.target.value })} />
+        <input type="color" aria-label="Separator Color" className="input-color" value={separator.color} onChange={(e) => onUpdateSeparator({ color: e.target.value })} />
       </div>
       <div className="preset-row">
         {SEPARATOR_PRESETS.map((sym) => (
-          <button
-            key={sym}
-            type="button"
-            className={`btn ${separator.text === sym ? 'btn-primary' : ''}`}
-            style={{ padding: '2px 8px' }}
-            onClick={() => onUpdateSeparator({ text: sym })}
-          >
+          <button key={sym} type="button" className={`btn ${separator.text === sym ? 'btn-primary' : ''}`} style={{ padding: '2px 8px' }} onClick={() => onUpdateSeparator({ text: sym })}>
             {sym}
           </button>
         ))}
       </div>
-      <RangeControl
-        label="Separator Spacing"
-        value={separator.spacingPx}
-        min={4}
-        max={200}
-        unit="px"
-        onChange={(spacingPx) => onUpdateSeparator({ spacingPx })}
-      />
+      <RangeControl label="Separator Spacing" value={separator.spacingPx} min={4} max={200} unit="px" onChange={(spacingPx) => onUpdateSeparator({ spacingPx })} />
     </>
   );
 }
@@ -238,24 +174,12 @@ function SeparatorFields({ separator, onUpdateSeparator }) {
 function PlaybackFields({ speedPxPerSec, direction, onUpdateRoot }) {
   return (
     <>
-      <RangeControl
-        label="Scroll Speed"
-        value={speedPxPerSec}
-        min={10}
-        max={400}
-        unit=" px/s"
-        onChange={(next) => onUpdateRoot({ speedPxPerSec: next })}
-      />
+      <RangeControl label="Scroll Speed" value={speedPxPerSec} min={10} max={400} unit=" px/s" onChange={(next) => onUpdateRoot({ speedPxPerSec: next })} />
       <div className="field-row">
         <span className="field-label">Scroll Direction</span>
         <div className="field-row" style={{ gap: 4 }}>
           {['rtl', 'ltr'].map((dir) => (
-            <button
-              key={dir}
-              type="button"
-              className={`btn ${direction === dir ? 'btn-primary' : ''}`}
-              onClick={() => onUpdateRoot({ direction: dir })}
-            >
+            <button key={dir} type="button" className={`btn ${direction === dir ? 'btn-primary' : ''}`} onClick={() => onUpdateRoot({ direction: dir })}>
               {dir.toUpperCase()}
             </button>
           ))}
@@ -271,30 +195,14 @@ export function StylePanel({ draftProfile, onChangeProfile }) {
 
   return (
     <>
-      <TypographySection
-        font={draftProfile.font}
-        onUpdateFont={(patch) => updateSection('font', patch)}
-      />
+      <TypographySection font={draftProfile.font} onUpdateFont={(p) => updateSection('font', p)} />
       <Accordion title="Readability & Bar" defaultOpen={false}>
-        <BarFields
-          background={draftProfile.background}
-          onUpdateBg={(patch) => updateSection('background', patch)}
-        />
-        <ReadabilityFields
-          readability={draftProfile.readability}
-          onUpdateReadability={(patch) => updateSection('readability', patch)}
-        />
+        <BarFields background={draftProfile.background} onUpdateBg={(p) => updateSection('background', p)} />
+        <ReadabilityFields readability={draftProfile.readability} onUpdateReadability={(p) => updateSection('readability', p)} />
       </Accordion>
       <Accordion title="Separator & Playback" defaultOpen={false}>
-        <SeparatorFields
-          separator={draftProfile.separator}
-          onUpdateSeparator={(patch) => updateSection('separator', patch)}
-        />
-        <PlaybackFields
-          speedPxPerSec={draftProfile.speedPxPerSec}
-          direction={draftProfile.direction}
-          onUpdateRoot={(patch) => onChangeProfile({ ...draftProfile, ...patch })}
-        />
+        <SeparatorFields separator={draftProfile.separator} onUpdateSeparator={(p) => updateSection('separator', p)} />
+        <PlaybackFields speedPxPerSec={draftProfile.speedPxPerSec} direction={draftProfile.direction} onUpdateRoot={(p) => onChangeProfile({ ...draftProfile, ...p })} />
       </Accordion>
     </>
   );

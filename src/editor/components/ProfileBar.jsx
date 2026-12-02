@@ -3,7 +3,6 @@ import { Check, Copy, Pencil, Plus, Share2, Trash2, X, Zap } from 'lucide-react'
 
 function InlineNamePrompt({ initialValue, placeholder, onSubmit, onCancel }) {
   const [value, setValue] = useState(initialValue);
-
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && value.trim()) onSubmit(value.trim());
     if (e.key === 'Escape') onCancel();
@@ -70,35 +69,22 @@ function ProfileActionButtons({
   );
 }
 
-export function ProfileBar({
+function ProfileSelectControls({
   profiles,
-  activeProfile,
+  activeId,
   liveProfileId,
-  isDirty,
-  onSwitchProfile,
-  onCreateProfile,
-  onDuplicateProfile,
-  onRenameProfile,
-  onDeleteProfile,
-  onOpenExport,
+  instantSwitch,
+  isSynced,
+  onSwitch,
+  onToggleInstant,
 }) {
-  const [promptMode, setPromptMode] = useState(null);
-  const [instantSwitch, setInstantSwitch] = useState(false);
-  const isSynced = !isDirty && activeProfile.id === liveProfileId;
-
-  const handlePromptConfirm = (text) => {
-    if (promptMode === 'create') onCreateProfile(text);
-    if (promptMode === 'rename') onRenameProfile(text);
-    setPromptMode(null);
-  };
-
   return (
-    <header className="profile-bar">
+    <>
       <select
         aria-label="Active Profile"
         className="profile-select"
-        value={activeProfile.id}
-        onChange={(e) => onSwitchProfile(e.target.value, instantSwitch)}
+        value={activeId}
+        onChange={(e) => onSwitch(e.target.value, instantSwitch)}
       >
         {profiles.map((p) => (
           <option key={p.id} value={p.id}>
@@ -106,36 +92,56 @@ export function ProfileBar({
           </option>
         ))}
       </select>
-
       <button
         type="button"
         className={`btn btn-icon ${instantSwitch ? 'btn-primary' : ''}`}
         title="1-Click Switch & Push Live"
         aria-pressed={instantSwitch}
-        onClick={() => setInstantSwitch((v) => !v)}
+        onClick={onToggleInstant}
       >
         <Zap size={14} />
       </button>
-
       <span className={`status-pill ${isSynced ? 'is-live' : 'is-dirty'}`}>
         <span className="status-dot" />
         {isSynced ? 'LIVE' : 'UNPUSHED'}
       </span>
+    </>
+  );
+}
 
-      <ProfileActionButtons
-        canDelete={profiles.length > 1}
-        onStartCreate={() => setPromptMode('create')}
-        onDuplicate={onDuplicateProfile}
-        onStartRename={() => setPromptMode('rename')}
-        onDelete={onDeleteProfile}
-        onOpenExport={onOpenExport}
+export function ProfileBar(props) {
+  const [promptMode, setPromptMode] = useState(null);
+  const [instantSwitch, setInstantSwitch] = useState(false);
+  const isSynced = !props.isDirty && props.activeProfile.id === props.liveProfileId;
+  const handleConfirm = (text) => {
+    (promptMode === 'create' ? props.onCreateProfile : props.onRenameProfile)(text);
+    setPromptMode(null);
+  };
+
+  return (
+    <header className="profile-bar">
+      <ProfileSelectControls
+        profiles={props.profiles}
+        activeId={props.activeProfile.id}
+        liveProfileId={props.liveProfileId}
+        instantSwitch={instantSwitch}
+        isSynced={isSynced}
+        onSwitch={props.onSwitchProfile}
+        onToggleInstant={() => setInstantSwitch((v) => !v)}
       />
-
+      <ProfileActionButtons
+        canDelete={props.profiles.length > 1}
+        onStartCreate={() => setPromptMode('create')}
+        onDuplicate={props.onDuplicateProfile}
+        onStartRename={() => setPromptMode('rename')}
+        onDelete={props.onDeleteProfile}
+        onOpenExport={props.onOpenExport}
+      />
       {promptMode && (
         <InlineNamePrompt
-          initialValue={promptMode === 'rename' ? activeProfile.name : ''}
+          initialValue={promptMode === 'rename' ? props.activeProfile.name : ''}
           placeholder={promptMode === 'create' ? 'New profile name...' : 'Rename profile...'}
-          onSubmit={handlePromptConfirm}
+          onSubmit={handleConfirm}
           onCancel={() => setPromptMode(null)}
         />
       )}
