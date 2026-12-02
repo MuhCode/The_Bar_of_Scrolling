@@ -1,9 +1,19 @@
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 const rootDir = fileURLToPath(new URL('.', import.meta.url));
+
+function resolveRollupInputs() {
+  const inputs = { ticker: resolve(rootDir, 'ticker.html') };
+  const editorHtml = resolve(rootDir, 'index.html');
+  if (existsSync(editorHtml)) {
+    inputs.main = editorHtml;
+  }
+  return inputs;
+}
 
 export function externalTickerConfigPlugin() {
   return {
@@ -28,10 +38,7 @@ export default defineConfig({
   plugins: [react(), externalTickerConfigPlugin()],
   build: {
     rollupOptions: {
-      input: {
-        main: resolve(rootDir, 'index.html'),
-        ticker: resolve(rootDir, 'ticker.html'),
-      },
+      input: resolveRollupInputs(),
     },
   },
   test: {
