@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Radio } from 'lucide-react';
+import { MessageEditorView } from './components/MessageEditorView.jsx';
 import { MessageList } from './components/MessageList.jsx';
 import { PreviewBar } from './components/PreviewBar.jsx';
 import { ProfileBar } from './components/ProfileBar.jsx';
@@ -16,7 +17,7 @@ function ObsSetupHintCard({ onOpenExport }) {
     <aside className="setup-hint-card">
       <div className="field-row" style={{ marginBottom: 6 }}>
         <strong style={{ color: 'var(--text-primary)' }}>OBS Quick Setup</strong>
-        <button type="button" className="btn" onClick={onOpenExport}>
+        <button type="button" className="btn btn-sm" onClick={onOpenExport}>
           Export &amp; Links
         </button>
       </div>
@@ -30,48 +31,81 @@ function ObsSetupHintCard({ onOpenExport }) {
   );
 }
 
-function ActionFooter({ isDirty, autoPush, toastText, onAutoPush, onPushLive }) {
+function ActionFooter({ isDirty, toastText, onPushLive }) {
   return (
     <footer className="action-footer">
       <div className="field-row" style={{ gap: 10 }}>
-        <label className="field-row" style={{ gap: 6, cursor: 'pointer' }}>
-          <input type="checkbox" checked={autoPush} onChange={(e) => onAutoPush(e.target.checked)} />
-          <span>Auto-Push</span>
-        </label>
-        {toastText && <span className="toast-badge">✓ {toastText}</span>}
+        <span className="footer-status">
+          {isDirty ? 'Draft modified — push when ready' : 'Stream overlay is up to date'}
+        </span>
+        {toastText && <span className="toast-badge">{toastText}</span>}
       </div>
       <button type="button" className="btn btn-primary" onClick={onPushLive}>
-        <Radio size={14} />
+        <Radio size={13} />
         <span>{isDirty ? 'Push Live • Unsaved' : 'Push Live'}</span>
       </button>
     </footer>
   );
 }
 
-function WorkspaceColumns({ draftProfile, onChangeProfile, onOpenEmote, onOpenExport }) {
+function LeftControlsColumn({
+  draftProfile,
+  selectedMsgId,
+  onSelectMsg,
+  onChangeProfile,
+  onOpenEmote,
+}) {
+  const messages = draftProfile.messages;
+  const activeIdx = messages.findIndex((m) => m.id === selectedMsgId);
+  const activeMsg = activeIdx >= 0 ? messages[activeIdx] : null;
+
+  if (activeMsg) {
+    const patchActive = (patch) =>
+      onChangeProfile({
+        ...draftProfile,
+        messages: messages.map((m) => (m.id === activeMsg.id ? { ...m, ...patch } : m)),
+      });
+    const deleteActive = () => {
+      onChangeProfile({ ...draftProfile, messages: messages.filter((m) => m.id !== activeMsg.id) });
+      onSelectMsg(null);
+    };
+    return (
+      <MessageEditorView
+        message={activeMsg}
+        index={activeIdx}
+        globalOutlineWidthPx={draftProfile.readability.outlineWidthPx}
+        onPatchMessage={patchActive}
+        onDeleteMessage={deleteActive}
+        onBack={() => onSelectMsg(null)}
+        onRequestEmotePicker={onOpenEmote}
+      />
+    );
+  }
+
   return (
-    <main className="editor-workspace">
-      <div className="editor-controls-col">
-        <MessageList
-          messages={draftProfile.messages}
-          defaultColor={draftProfile.font.defaultColor}
-          onChangeMessages={(messages) => onChangeProfile({ ...draftProfile, messages })}
-          onRequestEmotePicker={onOpenEmote}
-        />
-        <StylePanel draftProfile={draftProfile} onChangeProfile={onChangeProfile} />
-      </div>
-      <div className="editor-preview-col">
-        <PreviewBar draftProfile={draftProfile} />
-        <ObsSetupHintCard onOpenExport={onOpenExport} />
-      </div>
-    </main>
+    <>
+      <MessageList
+        messages={messages}
+        randomizeMessages={draftProfile.randomizeMessages}
+        defaultColor={draftProfile.font.defaultColor}
+        onToggleRandomize={(randomizeMessages) => onChangeProfile({ ...draftProfile, randomizeMessages })}
+        onChangeMessages={(next) => onChangeProfile({ ...draftProfile, messages: next })}
+        onSelectMessage={onSelectMsg}
+      />
+      <StylePanel draftProfile={draftProfile} onChangeProfile={onChangeProfile} />
+    </>
   );
 }
 
 export function App({ renderEmotePicker = null, renderExportModal = null }) {
   const mgr = useProfileManager();
+  const [selectedMsgId, setSelectedMsgId] = useState(null);
   const [emoteCb, setEmoteCb] = useState(null);
   const [isExportOpen, setIsExportOpen] = useState(false);
+
+  useEffect(() => {
+    setSelectedMsgId(null);
+  }, [mgr.draftProfile.id]);
 
   return (
     <div className="editor-shell">
@@ -87,19 +121,22 @@ export function App({ renderEmotePicker = null, renderExportModal = null }) {
         onDeleteProfile={mgr.handleDeleteProfile}
         onOpenExport={() => setIsExportOpen(true)}
       />
-      <WorkspaceColumns
-        draftProfile={mgr.draftProfile}
-        onChangeProfile={mgr.setDraftProfile}
-        onOpenEmote={renderEmotePicker ? (cb) => setEmoteCb(() => cb) : null}
-        onOpenExport={() => setIsExportOpen(true)}
-      />
-      <ActionFooter
-        isDirty={mgr.isDirty}
-        autoPush={mgr.autoPush}
-        toastText={mgr.toastText}
-        onAutoPush={mgr.setAutoPush}
-        onPushLive={mgr.handlePushLive}
-      />
+      <main className="editor-workspace">
+        <div className="editor-controls-col">
+          <LeftControlsColumn
+            draftProfile={mgr.draftProfile}
+            selectedMsgId={selectedMsgId}
+            onSelectMsg={setSelectedMsgId}
+            onChangeProfile={mgr.setDraftProfile}
+            onOpenEmote={renderEmotePicker ? (cb) => setEmoteCb(() => cb) : null}
+          />
+        </div>
+        <div className="editor-preview-col">
+          <PreviewBar draftProfile={mgr.draftProfile} />
+          <ObsSetupHintCard onOpenExport={() => setIsExportOpen(true)} />
+        </div>
+      </main>
+      <ActionFooter isDirty={mgr.isDirty} toastText={mgr.toastText} onPushLive={mgr.handlePushLive} />
       {emoteCb && renderEmotePicker?.({ onSelect: (t) => { emoteCb(t); setEmoteCb(null); }, onClose: () => setEmoteCb(null) })}
       {isExportOpen && renderExportModal?.({ appState: mgr.appState, draftProfile: mgr.draftProfile, onImportState: mgr.replaceAppState, onClose: () => setIsExportOpen(false) })}
     </div>

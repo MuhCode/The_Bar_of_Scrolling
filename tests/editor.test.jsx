@@ -1,10 +1,11 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../src/editor/App.jsx';
+import { computePreviewHeightPx } from '../src/editor/components/PreviewBar.jsx';
 import { wrapTextSelection } from '../src/editor/components/RichTextEditor.jsx';
 import { STORAGE_KEY_LIVE } from '../src/shared/storage.js';
 
-describe('Editor UI & Profile Management', () => {
+describe('Editor UI, Drill-Down Message Editor & Preview Scaling', () => {
   beforeEach(() => {
     localStorage.clear();
   });
@@ -20,24 +21,60 @@ describe('Editor UI & Profile Management', () => {
     expect(res.nextEnd).toBe(15);
   });
 
-  it('renders synced LIVE state, marks UNPUSHED on draft edit, and persists on Push Live', () => {
+  it('scales Draft Preview height proportionally with font size and border thickness', () => {
+    const smallHeight = computePreviewHeightPx({
+      font: { sizePx: 20 },
+      background: { enabled: true, paddingY: 8 },
+      barBorder: { enabled: false, widthPx: 2 },
+    });
+    const largeHeight = computePreviewHeightPx({
+      font: { sizePx: 96 },
+      background: { enabled: true, paddingY: 16 },
+      barBorder: { enabled: true, widthPx: 6 },
+    });
+    expect(largeHeight).toBeGreaterThan(smallHeight + 100);
+  });
+
+  it('excludes Auto-Push, opens Single-Message Editor drill-down, edits cadence/paint, and pushes live', () => {
     render(<App />);
+    expect(screen.queryByText(/Auto-Push/i)).toBeNull();
     expect(screen.getByText('LIVE')).not.toBeNull();
 
-    const textareas = screen.getAllByLabelText('Message Text');
-    fireEvent.change(textareas[0], { target: { value: 'Updated live banner!' } });
-
+    // Toggle Shuffle mode in MessageList
+    fireEvent.click(screen.getByRole('button', { name: 'Shuffle' }));
     expect(screen.getByText('UNPUSHED')).not.toBeNull();
 
+    // Open Single-Message Editor for first message
+    const editButtons = screen.getAllByRole('button', { name: /Edit/i });
+    fireEvent.click(editButtons[0]);
+
+    expect(screen.getByLabelText('Single Message Editor')).not.toBeNull();
+    expect(screen.getByText('Text Fill')).not.toBeNull();
+    expect(screen.getByText('Text Border')).not.toBeNull();
+    expect(screen.getByText('Schedule Rule')).not.toBeNull();
+
+    // Set message cadence to Every N Messages (defaults to Every 3)
+    fireEvent.click(screen.getByRole('button', { name: 'Every N Messages' }));
+
+    // Edit message copy and return to message list
+    const textarea = screen.getByLabelText('Message Text');
+    fireEvent.change(textarea, { target: { value: 'Follow on Twitch!' } });
+    fireEvent.click(screen.getByRole('button', { name: /Back to Messages/i }));
+
+    expect(screen.getByText('Every 3')).not.toBeNull();
+
+    // Push Live manually
     const pushBtn = screen.getByRole('button', { name: /^Push Live/i });
     fireEvent.click(pushBtn);
 
     expect(screen.getByText('LIVE')).not.toBeNull();
     const persisted = JSON.parse(localStorage.getItem(STORAGE_KEY_LIVE));
-    expect(persisted.messages[0].text).toBe('Updated live banner!');
+    expect(persisted.randomizeMessages).toBe(true);
+    expect(persisted.messages[0].text).toBe('Follow on Twitch!');
+    expect(persisted.messages[0].cadenceEvery).toBe(3);
   });
 
-  it('creates, switches, and prevents deleting the final remaining profile', () => {
+  it('duplicates profiles and prevents deleting the final remaining profile', () => {
     render(<App />);
     const deleteBtn = screen.getByTitle('Delete Profile');
     expect(deleteBtn.disabled).toBe(true);
