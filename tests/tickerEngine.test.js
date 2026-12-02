@@ -158,4 +158,39 @@ describe('TickerEngine', () => {
     expect(engine.activeQueue).toHaveLength(30);
     engine.destroy();
   });
+
+  it('renders barBorder overlay and per-message gradient/shifting fill and outline styles', () => {
+    const { viewportEl, trackEl } = createFixtureDom(1000);
+    const profile = createDefaultProfile('Styled');
+    profile.barBorder = {
+      enabled: true,
+      placement: 'top-bottom',
+      widthPx: 3,
+      paint: { mode: 'flowing', colors: ['#38BDF8', '#A855F7'], angleDeg: 90, speedSec: 4 },
+    };
+    profile.messages[0].fill = {
+      mode: 'flowing',
+      colors: ['#FF4D4D', '#FACC15'],
+      angleDeg: 90,
+      speedSec: 3,
+    };
+    profile.messages[0].outline = {
+      enabled: true,
+      mode: 'pulse',
+      colors: ['#000000', '#38BDF8'],
+      speedSec: 2,
+    };
+
+    const engine = new TickerEngine({ viewportEl, trackEl, profile });
+    const borderLayer = viewportEl.querySelector('.ticker-border-layer');
+    expect(borderLayer).not.toBeNull();
+    expect(borderLayer.style.padding).toBe('3px 0px');
+    expect(borderLayer.style.animation).toContain('ticker-bg-flow');
+
+    const firstMsgSpan = trackEl.querySelector('.ticker-msg-content');
+    expect(firstMsgSpan.classList.contains('is-clipped-fill')).toBe(true);
+    expect(firstMsgSpan.style.animation).toContain('ticker-bg-flow');
+    expect(firstMsgSpan.style.animation).toContain('ticker-stroke-pulse');
+    engine.destroy();
+  });
 });

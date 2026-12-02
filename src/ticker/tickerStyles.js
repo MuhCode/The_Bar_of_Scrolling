@@ -1,4 +1,5 @@
 import { CURATED_GOOGLE_FONTS } from '../shared/schema.js';
+import { syncBarBorderElement } from './paintCss.js';
 
 export const GOOGLE_FONT_LINK_ID = 'obs-ticker-google-font';
 
@@ -47,7 +48,7 @@ export function applyProfileStylesToViewport(viewportEl, profile) {
     return;
   }
 
-  const { font, readability, background } = profile;
+  const { font, readability, background, barBorder } = profile;
   const escapedFamily = font.family.replace(/["\\]/g, '');
   const style = viewportEl.style;
 
@@ -59,16 +60,10 @@ export function applyProfileStylesToViewport(viewportEl, profile) {
   style.setProperty('--ticker-font-weight', String(font.weight));
   style.setProperty('--ticker-text-color', font.defaultColor);
 
-  const outlineWidth = readability.outlineEnabled
-    ? `${readability.outlineWidthPx}px`
-    : '0px';
-  style.setProperty('--ticker-outline-width', outlineWidth);
-  style.setProperty('--ticker-outline-color', readability.outlineColor);
-
   const shadowVal = readability.shadowEnabled
-    ? `0 2px 4px ${readability.shadowColor}`
+    ? `drop-shadow(0 2px 4px ${readability.shadowColor})`
     : 'none';
-  style.setProperty('--ticker-shadow', shadowVal);
+  style.setProperty('--ticker-drop-shadow', shadowVal);
 
   style.backgroundColor = background.enabled
     ? hexToRgba(background.color, background.opacity)
@@ -76,6 +71,7 @@ export function applyProfileStylesToViewport(viewportEl, profile) {
   style.padding = `${background.paddingY}px 0`;
   style.borderRadius = `${background.borderRadiusPx}px`;
 
+  syncBarBorderElement(viewportEl, barBorder);
   ensureGoogleFontLoaded(font.family, viewportEl.ownerDocument);
 }
 

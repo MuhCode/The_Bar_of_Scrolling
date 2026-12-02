@@ -3,9 +3,65 @@
   --ticker-font-size: 32px;
   --ticker-font-weight: 700;
   --ticker-text-color: #ffffff;
-  --ticker-outline-width: 2px;
-  --ticker-outline-color: #000000;
-  --ticker-shadow: 0 2px 4px rgba(0, 0, 0, 0.75);
+  --ticker-drop-shadow: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.75));
+}
+
+@keyframes ticker-bg-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+@keyframes ticker-bg-pulse {
+  0%,
+  100% {
+    background-color: var(--bar-c1, #38bdf8);
+  }
+  50% {
+    background-color: var(--bar-c2, #818cf8);
+  }
+}
+
+@keyframes ticker-fill-pulse {
+  0%,
+  100% {
+    color: var(--fill-c1, #ffffff);
+  }
+  50% {
+    color: var(--fill-c2, #38bdf8);
+  }
+}
+
+@keyframes ticker-stroke-pulse {
+  0%,
+  100% {
+    -webkit-text-stroke-color: var(--stroke-c1, #000000);
+  }
+  50% {
+    -webkit-text-stroke-color: var(--stroke-c2, #38bdf8);
+  }
+}
+
+@keyframes ticker-rainbow-stroke {
+  0%,
+  100% {
+    -webkit-text-stroke-color: #ff4d4d;
+  }
+  20% {
+    -webkit-text-stroke-color: #facc15;
+  }
+  40% {
+    -webkit-text-stroke-color: #4ade80;
+  }
+  60% {
+    -webkit-text-stroke-color: #38bdf8;
+  }
+  80% {
+    -webkit-text-stroke-color: #c084fc;
+  }
 }
 
 html,
@@ -38,10 +94,25 @@ body {
     border-radius 300ms ease;
 }
 
+.ticker-border-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  border-radius: inherit;
+  box-sizing: border-box;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
 .ticker-track {
   position: relative;
   width: 100%;
-  height: 1.4em;
+  height: 1.45em;
+  filter: var(--ticker-drop-shadow);
 }
 
 .ticker-item {
@@ -53,9 +124,21 @@ body {
   white-space: nowrap;
   will-change: transform;
   transform: translate3d(0, -50%, 0);
-  -webkit-text-stroke: var(--ticker-outline-width) var(--ticker-outline-color);
+}
+
+.ticker-msg-content {
+  display: inline;
   paint-order: stroke fill;
-  text-shadow: var(--ticker-shadow);
+}
+
+.ticker-msg-content.is-clipped-fill {
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.ticker-inline-color {
+  -webkit-text-fill-color: currentColor;
 }
 
 .ticker-emote {
@@ -70,7 +153,9 @@ body {
 .ticker-bg-pill {
   display: inline-block;
   padding: 0.08em 0.35em;
-  border-radius: 0.25em;
+  border-radius: 0.2em;
+  -webkit-text-fill-color: #ffffff;
+  color: #ffffff;
 }
 
 .ticker-separator {

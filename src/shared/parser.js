@@ -177,6 +177,7 @@ function renderChildContent(token, doc) {
 
 function createColorElement(token, doc) {
   const span = doc.createElement('span');
+  span.className = 'ticker-inline-color';
   const safeColor = sanitizeHexColor(token.color, '');
   if (safeColor) {
     span.style.color = safeColor;

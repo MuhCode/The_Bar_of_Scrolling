@@ -1,5 +1,7 @@
 import { parseMessageTokens, renderTokensToFragment } from '../shared/parser.js';
 import { validateProfile } from '../shared/schema.js';
+import { MessageScheduler } from './messageScheduler.js';
+import { applyMessagePaintStyles } from './paintCss.js';
 import {
   applyProfileStylesToViewport,
   createSeparatorNode,
@@ -13,18 +15,13 @@ const DESPAWN_MARGIN_PX = 50;
 const MAX_DELTA_SEC = 0.1;
 const FALLBACK_VIEWPORT_WIDTH = 1920;
 
-function getEnabledMessages(profile) {
-  return profile.messages.filter(
-    (msg) => msg.enabled && msg.text.trim().length > 0,
-  );
-}
-
 export class TickerEngine {
   constructor({
     viewportEl,
     trackEl,
     profile,
     maxQueuedBufferPx = DEFAULT_BUFFER_PX,
+    rng = Math.random,
   }) {
     this.viewportEl = viewportEl;
     this.trackEl = trackEl;
@@ -42,6 +39,7 @@ export class TickerEngine {
     this._boundVisibility = () => this._handleVisibilityChange();
 
     this.liveProfile = validateProfile(profile);
+    this.scheduler = new MessageScheduler(this.liveProfile, rng);
     this.applyGlobalStyles(this.liveProfile);
     this.refillWaitingQueue();
     this.spawnNextIfNeeded();
@@ -62,25 +60,35 @@ export class TickerEngine {
   }
 
   refillWaitingQueue() {
-    this.waitingQueue = [...getEnabledMessages(this.liveProfile)];
+    if (!this.scheduler.hasMessages()) {
+      this.waitingQueue = [];
+      return;
+    }
+    const batchSize = Math.max(1, this.scheduler.allEnabled.length);
+    this.waitingQueue = Array.from({ length: batchSize }, () =>
+      this.scheduler.nextMessage(),
+    ).filter(Boolean);
   }
 
   buildItemElement(messageItem) {
     const doc = this.trackEl?.ownerDocument || document;
     const itemEl = doc.createElement('div');
     itemEl.className = 'ticker-item';
-    if (messageItem.color) {
-      itemEl.style.color = messageItem.color;
-    }
+
+    const contentSpan = doc.createElement('span');
+    contentSpan.className = 'ticker-msg-content';
+    applyMessagePaintStyles(
+      contentSpan,
+      messageItem,
+      this.liveProfile.readability.outlineWidthPx,
+    );
 
     const tokens = parseMessageTokens(messageItem.text);
-    itemEl.appendChild(renderTokensToFragment(tokens, doc));
+    contentSpan.appendChild(renderTokensToFragment(tokens, doc));
+    itemEl.appendChild(contentSpan);
 
-    const emoteImgs = itemEl.querySelectorAll('img.ticker-emote');
-    for (const img of emoteImgs) {
-      img.addEventListener('load', () => this.reflowActiveQueue(), {
-        once: true,
-      });
+    for (const img of itemEl.querySelectorAll('img.ticker-emote')) {
+      img.addEventListener('load', () => this.reflowActiveQueue(), { once: true });
     }
 
     itemEl.appendChild(createSeparatorNode(doc, this.liveProfile.separator));
@@ -103,9 +111,7 @@ export class TickerEngine {
       this.activeQueue.length < MAX_ACTIVE_ITEMS
     ) {
       const msg = this._popNextWaitingMessage();
-      if (!msg) {
-        break;
-      }
+      if (!msg) break;
       const el = this.buildItemElement(msg);
       this.trackEl.appendChild(el);
       const width = measureElementWidth(el);
@@ -125,9 +131,7 @@ export class TickerEngine {
       this.activeQueue.length < MAX_ACTIVE_ITEMS
     ) {
       const msg = this._popNextWaitingMessage();
-      if (!msg) {
-        break;
-      }
+      if (!msg) break;
       const el = this.buildItemElement(msg);
       this.trackEl.appendChild(el);
       const width = measureElementWidth(el);
@@ -139,7 +143,7 @@ export class TickerEngine {
   }
 
   spawnNextIfNeeded() {
-    if (!this.trackEl || getEnabledMessages(this.liveProfile).length === 0) {
+    if (!this.trackEl || !this.scheduler.hasMessages()) {
       return;
     }
     if (this.liveProfile.direction === 'ltr') {
@@ -150,9 +154,7 @@ export class TickerEngine {
   }
 
   reflowActiveQueue() {
-    if (this.activeQueue.length === 0) {
-      return;
-    }
+    if (this.activeQueue.length === 0) return;
     const isLtr = this.liveProfile.direction === 'ltr';
     const first = this.activeQueue[0];
     first.width = measureElementWidth(first.el);
@@ -174,9 +176,7 @@ export class TickerEngine {
       const exited = isLtr
         ? lead.x > viewportWidth + DESPAWN_MARGIN_PX
         : lead.x + lead.width < -DESPAWN_MARGIN_PX;
-      if (!exited) {
-        break;
-      }
+      if (!exited) break;
       lead.el.remove();
       this.activeQueue.shift();
     }
@@ -186,10 +186,7 @@ export class TickerEngine {
     const dt =
       this.lastTimestamp === null
         ? 0
-        : Math.min(
-            Math.max((timestamp - this.lastTimestamp) / 1000, 0),
-            MAX_DELTA_SEC,
-          );
+        : Math.min(Math.max((timestamp - this.lastTimestamp) / 1000, 0), MAX_DELTA_SEC);
     this.lastTimestamp = timestamp;
 
     const sign = this.liveProfile.direction === 'ltr' ? 1 : -1;
@@ -214,6 +211,7 @@ export class TickerEngine {
       this.activeQueue.reverse();
     }
     this.liveProfile = validated;
+    this.scheduler.configure(validated);
     this.waitingQueue = [];
     this.refillWaitingQueue();
     this.applyGlobalStyles(validated);
@@ -232,7 +230,6 @@ export class TickerEngine {
       this.lastTimestamp = null;
       return;
     }
-
     if (this.isPaused) {
       this.isPaused = false;
       this.lastTimestamp = null;
@@ -243,9 +240,7 @@ export class TickerEngine {
   }
 
   start() {
-    if (this.isRunning) {
-      return;
-    }
+    if (this.isRunning) return;
     this.isRunning = true;
     this.lastTimestamp = null;
     const doc = this.viewportEl?.ownerDocument || document;
@@ -257,9 +252,7 @@ export class TickerEngine {
     }
 
     doc.fonts?.ready?.then(() => {
-      if (this.isRunning) {
-        this.reflowActiveQueue();
-      }
+      if (this.isRunning) this.reflowActiveQueue();
     });
 
     this.rafId = requestAnimationFrame(this._boundTick);
@@ -278,10 +271,8 @@ export class TickerEngine {
     this.stop();
     const doc = this.viewportEl?.ownerDocument || document;
     doc.removeEventListener('visibilitychange', this._boundVisibility);
-    if (this.resizeObserver) {
-      this.resizeObserver.disconnect();
-      this.resizeObserver = null;
-    }
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     for (const item of this.activeQueue) {
       item.el.remove();
     }
