@@ -22,23 +22,13 @@ function PreviewToolbar({ fontPx, speed, backdrop, collapsed, onBackdrop, onTogg
         {!collapsed && (
           <div className="segmented">
             {BACKDROPS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`segmented-btn ${backdrop === item.id ? 'is-active' : ''}`}
-                onClick={() => onBackdrop(item.id)}
-              >
+              <button key={item.id} type="button" className={`segmented-btn ${backdrop === item.id ? 'is-active' : ''}`} onClick={() => onBackdrop(item.id)}>
                 {item.label}
               </button>
             ))}
           </div>
         )}
-        <button
-          type="button"
-          className="btn btn-icon btn-sm"
-          title={collapsed ? 'Show Preview' : 'Hide Preview'}
-          onClick={onToggleCollapse}
-        >
+        <button type="button" className="btn btn-icon btn-sm" title={collapsed ? 'Show Preview' : 'Hide Preview'} onClick={onToggleCollapse}>
           {collapsed ? <Eye size={13} /> : <EyeOff size={13} />}
         </button>
       </div>
@@ -53,10 +43,7 @@ export function PreviewBar({ draftProfile }) {
   const stageHeight = computePreviewHeightPx(draftProfile);
 
   const postDraft = useCallback(() => {
-    iframeRef.current?.contentWindow?.postMessage(
-      { type: 'PREVIEW_PROFILE', payload: draftProfile },
-      '*',
-    );
+    iframeRef.current?.contentWindow?.postMessage({ type: 'PREVIEW_PROFILE', payload: draftProfile }, '*');
   }, [draftProfile]);
 
   useEffect(() => {
@@ -65,26 +52,10 @@ export function PreviewBar({ draftProfile }) {
 
   return (
     <section className="preview-card" aria-label="Live Preview">
-      <PreviewToolbar
-        fontPx={draftProfile.font.sizePx}
-        speed={draftProfile.speedPxPerSec}
-        backdrop={backdrop}
-        collapsed={collapsed}
-        onBackdrop={setBackdrop}
-        onToggleCollapse={() => setCollapsed((v) => !v)}
-      />
+      <PreviewToolbar fontPx={draftProfile.font.sizePx} speed={draftProfile.speedPxPerSec} backdrop={backdrop} collapsed={collapsed} onBackdrop={setBackdrop} onToggleCollapse={() => setCollapsed((v) => !v)} />
       {!collapsed && (
-        <div
-          className={`preview-stage backdrop-${backdrop}`}
-          style={{ height: `${stageHeight}px` }}
-        >
-          <iframe
-            ref={iframeRef}
-            src="./ticker.html"
-            title="Live Ticker Preview"
-            className="preview-iframe"
-            onLoad={postDraft}
-          />
+        <div className={`preview-stage backdrop-${backdrop}`} style={{ height: `${stageHeight}px` }}>
+          <iframe ref={iframeRef} src="./ticker.html" title="Live Ticker Preview" className="preview-iframe" onLoad={postDraft} />
         </div>
       )}
     </section>

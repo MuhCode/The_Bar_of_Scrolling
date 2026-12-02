@@ -17,16 +17,10 @@ function ObsSetupHintCard({ onOpenExport }) {
     <aside className="setup-hint-card">
       <div className="field-row" style={{ marginBottom: 6 }}>
         <strong style={{ color: 'var(--text-primary)' }}>OBS Quick Setup</strong>
-        <button type="button" className="btn btn-sm" onClick={onOpenExport}>
-          Export &amp; Links
-        </button>
+        <button type="button" className="btn btn-sm" onClick={onOpenExport}>Export &amp; Links</button>
       </div>
-      <div>
-        1. Add <strong>Browser Source</strong> (`1920 x 80`) pointing to <code>{tickerUrl}</code>
-      </div>
-      <div>
-        2. Dock this editor via <strong>Docks &rarr; Custom Browser Docks</strong> and click <strong>Push Live</strong>.
-      </div>
+      <div>1. Add <strong>Browser Source</strong> (`1920 x 80`) pointing to <code>{tickerUrl}</code></div>
+      <div>2. Dock this editor via <strong>Docks &rarr; Custom Browser Docks</strong> and click <strong>Push Live</strong>.</div>
     </aside>
   );
 }
@@ -48,50 +42,22 @@ function ActionFooter({ isDirty, toastText, onPushLive }) {
   );
 }
 
-function LeftControlsColumn({
-  draftProfile,
-  selectedMsgId,
-  onSelectMsg,
-  onChangeProfile,
-  onOpenEmote,
-}) {
+function LeftControlsColumn({ draftProfile, selectedMsgId, onSelectMsg, onChangeProfile, onOpenEmote }) {
   const messages = draftProfile.messages;
   const activeIdx = messages.findIndex((m) => m.id === selectedMsgId);
   const activeMsg = activeIdx >= 0 ? messages[activeIdx] : null;
 
   if (activeMsg) {
-    const patchActive = (patch) =>
-      onChangeProfile({
-        ...draftProfile,
-        messages: messages.map((m) => (m.id === activeMsg.id ? { ...m, ...patch } : m)),
-      });
-    const deleteActive = () => {
-      onChangeProfile({ ...draftProfile, messages: messages.filter((m) => m.id !== activeMsg.id) });
-      onSelectMsg(null);
-    };
+    const patchActive = (p) => onChangeProfile({ ...draftProfile, messages: messages.map((m) => (m.id === activeMsg.id ? { ...m, ...p } : m)) });
+    const deleteActive = () => { onChangeProfile({ ...draftProfile, messages: messages.filter((m) => m.id !== activeMsg.id) }); onSelectMsg(null); };
     return (
-      <MessageEditorView
-        message={activeMsg}
-        index={activeIdx}
-        globalOutlineWidthPx={draftProfile.readability.outlineWidthPx}
-        onPatchMessage={patchActive}
-        onDeleteMessage={deleteActive}
-        onBack={() => onSelectMsg(null)}
-        onRequestEmotePicker={onOpenEmote}
-      />
+      <MessageEditorView message={activeMsg} index={activeIdx} globalOutlineWidthPx={draftProfile.readability.outlineWidthPx} onPatchMessage={patchActive} onDeleteMessage={deleteActive} onBack={() => onSelectMsg(null)} onRequestEmotePicker={onOpenEmote} />
     );
   }
 
   return (
     <>
-      <MessageList
-        messages={messages}
-        randomizeMessages={draftProfile.randomizeMessages}
-        defaultColor={draftProfile.font.defaultColor}
-        onToggleRandomize={(randomizeMessages) => onChangeProfile({ ...draftProfile, randomizeMessages })}
-        onChangeMessages={(next) => onChangeProfile({ ...draftProfile, messages: next })}
-        onSelectMessage={onSelectMsg}
-      />
+      <MessageList messages={messages} randomizeMessages={draftProfile.randomizeMessages} defaultColor={draftProfile.font.defaultColor} onToggleRandomize={(randomizeMessages) => onChangeProfile({ ...draftProfile, randomizeMessages })} onChangeMessages={(next) => onChangeProfile({ ...draftProfile, messages: next })} onSelectMessage={onSelectMsg} />
       <StylePanel draftProfile={draftProfile} onChangeProfile={onChangeProfile} />
     </>
   );
@@ -103,33 +69,14 @@ export function App({ renderEmotePicker = null, renderExportModal = null }) {
   const [emoteCb, setEmoteCb] = useState(null);
   const [isExportOpen, setIsExportOpen] = useState(false);
 
-  useEffect(() => {
-    setSelectedMsgId(null);
-  }, [mgr.draftProfile.id]);
+  useEffect(() => { setSelectedMsgId(null); }, [mgr.draftProfile.id]);
 
   return (
     <div className="editor-shell">
-      <ProfileBar
-        profiles={mgr.appState.profiles}
-        activeProfile={mgr.draftProfile}
-        liveProfileId={mgr.liveProfileId}
-        isDirty={mgr.isDirty}
-        onSwitchProfile={mgr.handleSwitchProfile}
-        onCreateProfile={mgr.handleCreateProfile}
-        onDuplicateProfile={mgr.handleDuplicateProfile}
-        onRenameProfile={mgr.handleRenameProfile}
-        onDeleteProfile={mgr.handleDeleteProfile}
-        onOpenExport={() => setIsExportOpen(true)}
-      />
+      <ProfileBar profiles={mgr.appState.profiles} activeProfile={mgr.draftProfile} liveProfileId={mgr.liveProfileId} isDirty={mgr.isDirty} onSwitchProfile={mgr.handleSwitchProfile} onCreateProfile={mgr.handleCreateProfile} onDuplicateProfile={mgr.handleDuplicateProfile} onRenameProfile={mgr.handleRenameProfile} onDeleteProfile={mgr.handleDeleteProfile} onOpenExport={() => setIsExportOpen(true)} />
       <main className="editor-workspace">
         <div className="editor-controls-col">
-          <LeftControlsColumn
-            draftProfile={mgr.draftProfile}
-            selectedMsgId={selectedMsgId}
-            onSelectMsg={setSelectedMsgId}
-            onChangeProfile={mgr.setDraftProfile}
-            onOpenEmote={renderEmotePicker ? (cb) => setEmoteCb(() => cb) : null}
-          />
+          <LeftControlsColumn draftProfile={mgr.draftProfile} selectedMsgId={selectedMsgId} onSelectMsg={setSelectedMsgId} onChangeProfile={mgr.setDraftProfile} onOpenEmote={renderEmotePicker ? (cb) => setEmoteCb(() => cb) : null} />
         </div>
         <div className="editor-preview-col">
           <PreviewBar draftProfile={mgr.draftProfile} />
