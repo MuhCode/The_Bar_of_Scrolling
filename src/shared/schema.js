@@ -73,6 +73,23 @@ function createUniqueId(prefix) {
   return `${prefix}_${Date.now()}_${rand}`;
 }
 
+function createStarterMessages() {
+  return [
+    {
+      id: createUniqueId('msg'),
+      text: 'Welcome to the stream! Follow for live notifications.',
+      color: '',
+      enabled: true,
+    },
+    {
+      id: createUniqueId('msg'),
+      text: 'Join the community Discord: **!discord**',
+      color: '',
+      enabled: true,
+    },
+  ];
+}
+
 export function createDefaultProfile(name = 'General') {
   const safeName = sanitizeNonEmptyString(name, 'General');
   return {
@@ -81,12 +98,7 @@ export function createDefaultProfile(name = 'General') {
     updatedAt: Date.now(),
     speedPxPerSec: 90,
     direction: 'rtl',
-    font: {
-      family: 'Inter',
-      sizePx: 32,
-      weight: 700,
-      defaultColor: '#FFFFFF',
-    },
+    font: { family: 'Inter', sizePx: 32, weight: 700, defaultColor: '#FFFFFF' },
     readability: {
       outlineEnabled: true,
       outlineColor: '#000000',
@@ -101,25 +113,8 @@ export function createDefaultProfile(name = 'General') {
       paddingY: 10,
       borderRadiusPx: 0,
     },
-    separator: {
-      text: '★',
-      color: '#38BDF8',
-      spacingPx: 32,
-    },
-    messages: [
-      {
-        id: createUniqueId('msg'),
-        text: 'Welcome to the stream! Follow for live notifications.',
-        color: '',
-        enabled: true,
-      },
-      {
-        id: createUniqueId('msg'),
-        text: 'Join the community Discord: **!discord**',
-        color: '',
-        enabled: true,
-      },
-    ],
+    separator: { text: '★', color: '#38BDF8', spacingPx: 32 },
+    messages: createStarterMessages(),
   };
 }
 
