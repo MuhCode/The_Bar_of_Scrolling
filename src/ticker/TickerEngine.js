@@ -1,6 +1,11 @@
 import { parseMessageTokens, renderTokensToFragment } from '../shared/parser.js';
 import { validateProfile } from '../shared/schema.js';
-import { applyProfileStylesToViewport } from './tickerStyles.js';
+import {
+  applyProfileStylesToViewport,
+  createSeparatorNode,
+  measureElementWidth,
+  setItemTransform,
+} from './tickerStyles.js';
 
 const DEFAULT_BUFFER_PX = 400;
 const MAX_ACTIVE_ITEMS = 30;
@@ -12,23 +17,6 @@ function getEnabledMessages(profile) {
   return profile.messages.filter(
     (msg) => msg.enabled && msg.text.trim().length > 0,
   );
-}
-
-function measureElementWidth(el) {
-  return el.getBoundingClientRect().width;
-}
-
-function setItemTransform(el, x) {
-  el.style.transform = `translate3d(${x}px, -50%, 0)`;
-}
-
-function createSeparatorNode(doc, separator) {
-  const sep = doc.createElement('span');
-  sep.className = 'ticker-separator';
-  sep.textContent = separator.text;
-  sep.style.color = separator.color;
-  sep.style.margin = `0 ${separator.spacingPx}px`;
-  return sep;
 }
 
 export class TickerEngine {

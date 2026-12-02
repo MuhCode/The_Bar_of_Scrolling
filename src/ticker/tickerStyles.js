@@ -78,3 +78,20 @@ export function applyProfileStylesToViewport(viewportEl, profile) {
 
   ensureGoogleFontLoaded(font.family, viewportEl.ownerDocument);
 }
+
+export function measureElementWidth(el) {
+  return el.getBoundingClientRect().width;
+}
+
+export function setItemTransform(el, x) {
+  el.style.transform = `translate3d(${x}px, -50%, 0)`;
+}
+
+export function createSeparatorNode(doc, separator) {
+  const sep = doc.createElement('span');
+  sep.className = 'ticker-separator';
+  sep.textContent = separator.text;
+  sep.style.color = separator.color;
+  sep.style.margin = `0 ${separator.spacingPx}px`;
+  return sep;
+}
