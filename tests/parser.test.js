@@ -3,6 +3,7 @@ import {
   isSafeHttpUrl,
   parseMessageTokens,
   renderTokensToFragment,
+  sanitizeEmoteAlt,
 } from '../src/shared/parser.js';
 
 describe('isSafeHttpUrl', () => {
@@ -48,6 +49,28 @@ describe('parseMessageTokens', () => {
     expect(tokens[0].type).toBe('color');
     expect(tokens[0].children.map((c) => c.type)).toEqual(['text', 'bold', 'text']);
     expect(tokens[0].children[1].value).toBe('!discord');
+  });
+
+  it('supports combined bold+italic (***text***) and nested bold/italic spans cleanly', () => {
+    const both = parseMessageTokens('Hype ***!sub*** now');
+    const div = document.createElement('div');
+    div.appendChild(renderTokensToFragment(both, document));
+    expect(div.querySelector('strong em')?.textContent).toBe('!sub');
+    expect(div.textContent).toBe('Hype !sub now');
+
+    const nestedItalicInBold = parseMessageTokens('**bold and *italic***');
+    const div2 = document.createElement('div');
+    div2.appendChild(renderTokensToFragment(nestedItalicInBold, document));
+    expect(div2.querySelector('strong')?.textContent).toBe('bold and italic');
+    expect(div2.querySelector('strong em')?.textContent).toBe('italic');
+
+    const nestedBoldInItalic = parseMessageTokens('*italic and **bold***');
+    const div3 = document.createElement('div');
+    div3.appendChild(renderTokensToFragment(nestedBoldInItalic, document));
+    expect(div3.querySelector('em')?.textContent).toBe('italic and bold');
+    expect(div3.querySelector('em strong')?.textContent).toBe('bold');
+
+    expect(sanitizeEmoteAlt('cat|JAM[1]')).toBe('catJAM1');
   });
 
   it('treats unclosed tags and unsafe emote URLs as plain text', () => {

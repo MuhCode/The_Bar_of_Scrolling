@@ -23,12 +23,16 @@ function connectBroadcastSync(engine) {
   try {
     const channel = new BroadcastChannel(SYNC_CHANNEL_NAME);
     channel.addEventListener('message', (event) => {
+      if (decodeProfileFromHash(window.location.hash)) return;
       if (event.data?.type === 'PUSH_PROFILE' && event.data.payload) {
         engine.updateProfile(validateProfile(event.data.payload));
       }
     });
 
-    if (!decodeProfileFromHash(window.location.hash)) {
+    const hasStaticOverride =
+      Boolean(decodeProfileFromHash(window.location.hash)) ||
+      Boolean(window.OBS_TICKER_CONFIG && typeof window.OBS_TICKER_CONFIG === 'object');
+    if (!hasStaticOverride) {
       channel.postMessage({ type: 'REQUEST_ACTIVE_PROFILE' });
     }
     return channel;
@@ -39,6 +43,9 @@ function connectBroadcastSync(engine) {
 }
 
 function handleStorageSync(event, engine) {
+  if (decodeProfileFromHash(window.location.hash)) {
+    return;
+  }
   if (event.key !== STORAGE_KEY_LIVE || !event.newValue) {
     return;
   }

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './editor.css';
 import './components.css';
 import './richText.css';
+import './modals.css';
 import { App } from './App.jsx';
 
 const rootEl = document.getElementById('root');

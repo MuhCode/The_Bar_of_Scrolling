@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { CURATED_GOOGLE_FONTS } from '../../shared/schema.js';
 import { Accordion } from './Accordion.jsx';
 import { ColorFieldButton } from './ColorPicker.jsx';
@@ -11,6 +12,7 @@ const BORDER_EDGES = Object.freeze([
   { id: 'bottom', label: 'Bottom Only' },
 ]);
 const WEIGHT_LABELS = Object.freeze([
+  { value: 300, label: 'Light' },
   { value: 400, label: 'Normal' },
   { value: 500, label: 'Medium' },
   { value: 600, label: 'Semi-Bold' },
@@ -32,19 +34,32 @@ function RangeControl({ label, value, min, max, step = 1, unit = '', onChange })
 }
 
 function FontFamilyField({ family, onUpdateFont }) {
-  const isCurated = CURATED_GOOGLE_FONTS.includes(family);
-  const handleSelect = (val) => onUpdateFont({ family: val === '__custom__' ? 'Segoe UI' : val });
+  const [customMode, setCustomMode] = useState(() => !CURATED_GOOGLE_FONTS.includes(family));
+
+  useEffect(() => {
+    if (!CURATED_GOOGLE_FONTS.includes(family)) setCustomMode(true);
+  }, [family]);
+
+  const handleSelect = (val) => {
+    if (val === '__custom__') {
+      setCustomMode(true);
+      if (CURATED_GOOGLE_FONTS.includes(family)) onUpdateFont({ family: 'Segoe UI' });
+    } else {
+      setCustomMode(false);
+      onUpdateFont({ family: val });
+    }
+  };
 
   return (
     <div className="field-col">
       <span className="field-label">Font Style</span>
-      <select aria-label="Font Family" className="input-select" value={isCurated ? family : '__custom__'} onChange={(e) => handleSelect(e.target.value)}>
+      <select aria-label="Font Family" className="input-select" value={customMode ? '__custom__' : family} onChange={(e) => handleSelect(e.target.value)}>
         {CURATED_GOOGLE_FONTS.map((n) => (
           <option key={n} value={n}>{n}</option>
         ))}
         <option value="__custom__">Use a Font Installed on My PC...</option>
       </select>
-      {!isCurated && (
+      {customMode && (
         <input type="text" aria-label="Custom Font Name" className="input-text" value={family} placeholder="Type font name (e.g. Segoe UI, Impact)" onChange={(e) => onUpdateFont({ family: e.target.value })} />
       )}
     </div>
@@ -84,7 +99,7 @@ function BarBackgroundSection({ background, onUpdateBg }) {
           <ColorFieldButton label="Strip Color" ariaLabel="Background Color" value={background.color} onChange={(color) => onUpdateBg({ color })} />
           <RangeControl label="Background Solidness" value={Math.round(background.opacity * 100)} min={0} max={100} unit="%" onChange={(pct) => onUpdateBg({ opacity: pct / 100 })} />
           <RangeControl label="Top & Bottom Space" value={background.paddingY} min={0} max={48} unit="px" onChange={(paddingY) => onUpdateBg({ paddingY })} />
-          <RangeControl label="Rounded Corners" value={background.borderRadiusPx} min={0} max={48} unit="px" onChange={(borderRadiusPx) => onUpdateBg({ borderRadiusPx })} />
+          <RangeControl label="Rounded Corners" value={background.borderRadiusPx} min={0} max={100} unit="px" onChange={(borderRadiusPx) => onUpdateBg({ borderRadiusPx })} />
         </div>
       )}
     </Accordion>

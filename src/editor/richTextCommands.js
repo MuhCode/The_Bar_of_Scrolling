@@ -19,7 +19,7 @@ function measureOffsetToPoint(root, targetNode, targetOffset) {
     if (found) return;
     if (node === targetNode) {
       if (node.nodeType === 3) {
-        total += targetOffset;
+        total += (node.textContent || '').slice(0, targetOffset).replace(/\u200B/g, '').length;
       } else {
         for (let i = 0; i < targetOffset; i += 1) walk(node.childNodes[i]);
       }
@@ -56,11 +56,20 @@ function locateDomPoint(editorEl, charOffset) {
 
   const search = (node) => {
     if (node.nodeType === 3) {
-      const len = (node.textContent || '').length;
-      if (remaining <= len) return { node, offset: remaining };
-      remaining -= len;
+      const raw = node.textContent || '';
+      const cleanLen = raw.replace(/\u200B/g, '').length;
+      if (remaining <= cleanLen) {
+        let seen = 0;
+        let rawIdx = 0;
+        while (rawIdx < raw.length && seen < remaining) {
+          if (raw[rawIdx] !== '\u200B') seen += 1;
+          rawIdx += 1;
+        }
+        return { node, offset: rawIdx };
+      }
+      remaining -= cleanLen;
       fallbackNode = node;
-      fallbackIdx = len;
+      fallbackIdx = raw.length;
       return null;
     }
     if (node.nodeType === 1 && node.tagName.toUpperCase() === 'IMG') {
@@ -190,4 +199,83 @@ export function clearFormattingInRange(editorEl, savedSel) {
     color: '',
     bg: '',
   }));
+}
+
+function measureRunsLength(runs) {
+  let total = 0;
+  for (const run of runs) {
+    total += run.kind === 'emote' ? 1 : run.text.length;
+  }
+  return total;
+}
+
+function spliceRunsAtRange(baseRuns, start, end, insertedRuns) {
+  const out = [];
+  let cursor = 0;
+  let inserted = false;
+
+  for (const run of baseRuns) {
+    const len = run.kind === 'emote' ? 1 : run.text.length;
+    const runStart = cursor;
+    const runEnd = cursor + len;
+    cursor = runEnd;
+
+    if (!inserted && runStart >= start) {
+      out.push(...insertedRuns);
+      inserted = true;
+    }
+    if (runEnd <= start || runStart >= end) {
+      out.push({ ...run });
+      continue;
+    }
+    if (run.kind === 'text') {
+      const pre = run.text.slice(0, Math.max(0, start - runStart));
+      const post = run.text.slice(Math.min(len, end - runStart));
+      if (pre) out.push({ ...run, text: pre });
+      if (!inserted) {
+        out.push(...insertedRuns);
+        inserted = true;
+      }
+      if (post) out.push({ ...run, text: post });
+    } else if (!inserted) {
+      out.push(...insertedRuns);
+      inserted = true;
+    }
+  }
+
+  if (!inserted) out.push(...insertedRuns);
+  return out;
+}
+
+export function insertRunsAtSelection(editorEl, savedSel, insertedRuns) {
+  if (!editorEl || !insertedRuns || insertedRuns.length === 0) return null;
+  const baseRuns = mergeAdjacentRuns(
+    tokensToFlatRuns(parseMessageTokens(serializeEditorDom(editorEl))),
+  );
+  const totalLen = measureRunsLength(baseRuns);
+  const rawOffsets = resolveRangeOffsets(editorEl, savedSel);
+  const start = rawOffsets ? Math.min(Math.max(0, rawOffsets.start), totalLen) : totalLen;
+  const end = rawOffsets ? Math.min(Math.max(start, rawOffsets.end), totalLen) : totalLen;
+
+  const nextRuns = spliceRunsAtRange(baseRuns, start, end, insertedRuns);
+  const nextMarkup = runsToMarkup(nextRuns);
+  populateEditorDom(editorEl, nextMarkup);
+  const nextPos = start + measureRunsLength(insertedRuns);
+  restoreEditorSelectionOffsets(editorEl, nextPos, nextPos);
+  return { start: nextPos, end: nextPos };
+}
+
+export function insertEmoteAtSelection(editorEl, savedSel, emoteMarkup) {
+  const parsedRuns = tokensToFlatRuns(parseMessageTokens(emoteMarkup || ''));
+  return insertRunsAtSelection(editorEl, savedSel, parsedRuns);
+}
+
+export function insertPlainTextInEditor(editorEl, savedSel, plainText) {
+  if (!editorEl || !plainText) return null;
+  if (typeof document.execCommand === 'function') {
+    const inserted = document.execCommand('insertText', false, plainText);
+    if (inserted) return getEditorSelectionOffsets(editorEl);
+  }
+  const textRun = { kind: 'text', text: plainText, bold: false, italic: false, color: '', bg: '' };
+  return insertRunsAtSelection(editorEl, savedSel, [textRun]);
 }

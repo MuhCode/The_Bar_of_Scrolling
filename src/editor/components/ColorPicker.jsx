@@ -44,6 +44,8 @@ function ShadeSaturationPad({ hsv, onDragShade }) {
       }}
       onPointerMove={(e) => { if (draggingRef.current) updateFromPointer(e); }}
       onPointerUp={() => { draggingRef.current = false; }}
+      onPointerCancel={() => { draggingRef.current = false; }}
+      onLostPointerCapture={() => { draggingRef.current = false; }}
     >
       <div className="cp-shade-white" />
       <div className="cp-shade-dark" />
@@ -52,7 +54,7 @@ function ShadeSaturationPad({ hsv, onDragShade }) {
   );
 }
 
-function DrawerSwatchesAndHex({ title, swatches, previewHex, hexDraft, onPickSwatch, onHexInput }) {
+function DrawerSwatchesAndHex({ title, swatches, previewHex, hexDraft, onPickSwatch, onHexInput, onHexCommit }) {
   return (
     <div className="field-row" style={{ flexWrap: 'wrap' }}>
       <div className="rte-swatch-group">
@@ -62,7 +64,7 @@ function DrawerSwatchesAndHex({ title, swatches, previewHex, hexDraft, onPickSwa
       </div>
       <div className="field-row-tight">
         <span className="cp-preview-chip" style={{ background: previewHex }} />
-        <input type="text" aria-label={`${title} Hex`} className="input-text readout-mono cp-hex-input" value={hexDraft} maxLength={7} onChange={(e) => onHexInput(e.target.value)} />
+        <input type="text" aria-label={`${title} Hex`} className="input-text readout-mono cp-hex-input" value={hexDraft} maxLength={7} onChange={(e) => onHexInput(e.target.value)} onBlur={onHexCommit} onKeyDown={(e) => { if (e.key === 'Enter') onHexCommit(); }} />
       </div>
     </div>
   );
@@ -90,6 +92,18 @@ export function InlineColorDrawer({ title = 'Choose Color', value = '#38BDF8', s
     const valid = sanitizeHexColor(raw, '');
     if (valid && valid.length === 7) { setHsv(hexToHsv(valid)); onChange(valid.toUpperCase()); }
   };
+  const handleHexCommit = () => {
+    const valid = sanitizeHexColor(hexDraft, '');
+    if (valid) {
+      const nextHsv = hexToHsv(valid);
+      const fullHex = hsvToHex(nextHsv.h, nextHsv.s, nextHsv.v);
+      setHsv(nextHsv);
+      setHexDraft(fullHex);
+      onChange(fullHex);
+    } else {
+      setHexDraft(hsvToHex(hsv.h, hsv.s, hsv.v));
+    }
+  };
   const preventFocusSteal = (e) => { if (e.target.tagName !== 'INPUT') e.preventDefault(); };
 
   return (
@@ -100,7 +114,7 @@ export function InlineColorDrawer({ title = 'Choose Color', value = '#38BDF8', s
       </div>
       <ShadeSaturationPad hsv={hsv} onDragShade={(s, v) => applyHsv({ ...hsv, s, v })} />
       <input type="range" aria-label="Hue Slider" className="cp-hue-slider" min={0} max={360} value={Math.round(hsv.h)} onChange={(e) => applyHsv({ ...hsv, h: Number(e.target.value) })} />
-      <DrawerSwatchesAndHex title={title} swatches={swatches} previewHex={hsvToHex(hsv.h, hsv.s, hsv.v)} hexDraft={hexDraft} onPickSwatch={(hex) => applyHsv(hexToHsv(hex))} onHexInput={handleHexInput} />
+      <DrawerSwatchesAndHex title={title} swatches={swatches} previewHex={hsvToHex(hsv.h, hsv.s, hsv.v)} hexDraft={hexDraft} onPickSwatch={(hex) => applyHsv(hexToHsv(hex))} onHexInput={handleHexInput} onHexCommit={handleHexCommit} />
     </div>
   );
 }

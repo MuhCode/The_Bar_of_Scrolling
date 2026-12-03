@@ -3,6 +3,13 @@ import { sanitizeHexColor } from './schema.js';
 const BRACKET_OPEN_RE = /^\[(color|bg):(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})\]/;
 const EMOTE_TAG_RE = /^\[emote:([^\]]+)\]/;
 
+export function sanitizeEmoteAlt(alt) {
+  if (typeof alt !== 'string') {
+    return '';
+  }
+  return alt.replace(/[[\]|\r\n]+/g, '').trim();
+}
+
 export function isSafeHttpUrl(url) {
   if (typeof url !== 'string' || url.trim().length === 0) {
     return false;
@@ -99,11 +106,31 @@ function matchBracketToken(input, pos) {
   };
 }
 
+function findItalicClose(input, startPos) {
+  let inBold = false;
+  let idx = startPos;
+  while (idx < input.length) {
+    if (input.startsWith('**', idx)) {
+      inBold = !inBold;
+      idx += 2;
+      continue;
+    }
+    if (!inBold && input[idx] === '*') {
+      return idx;
+    }
+    idx += 1;
+  }
+  return -1;
+}
+
 function matchBoldOrItalicToken(input, pos) {
   if (input.startsWith('**', pos)) {
-    const closeIdx = input.indexOf('**', pos + 2);
+    let closeIdx = input.indexOf('**', pos + 2);
     if (closeIdx <= pos + 2) {
       return null;
+    }
+    if (input[closeIdx + 2] === '*' && input.slice(pos + 2, closeIdx).includes('*')) {
+      closeIdx += 1;
     }
     const innerValue = input.slice(pos + 2, closeIdx);
     return {
@@ -117,7 +144,7 @@ function matchBoldOrItalicToken(input, pos) {
   }
 
   if (input[pos] === '*') {
-    const closeIdx = input.indexOf('*', pos + 1);
+    const closeIdx = findItalicClose(input, pos + 1);
     if (closeIdx <= pos + 1) {
       return null;
     }
@@ -216,8 +243,6 @@ function createColorElement(token, doc) {
 function createBgPillElement(token, doc) {
   const pill = doc.createElement('span');
   pill.className = 'ticker-bg-pill';
-  pill.style.borderRadius = '4px';
-  pill.style.padding = '2px 6px';
   const safeBg = sanitizeHexColor(token.color, '');
   if (safeBg) {
     pill.style.backgroundColor = safeBg;

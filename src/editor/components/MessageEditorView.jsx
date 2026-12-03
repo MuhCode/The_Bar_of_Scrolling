@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { ArrowLeft, Trash2 } from 'lucide-react';
 import { OutlineEditorFields, PaintEditorFields } from './PaintControls.jsx';
 import { RichTextEditor } from './RichTextEditor.jsx';
@@ -39,6 +40,25 @@ function InspectorHeaderBar({ index, enabled, onToggleEnabled, onBack, onDelete 
 
 function CadenceScheduleSection({ cadenceEvery, onChangeCadence }) {
   const isPinned = cadenceEvery >= 2;
+  const [draft, setDraft] = useState(() => String(isPinned ? cadenceEvery : 3));
+
+  useEffect(() => {
+    if (cadenceEvery >= 2) setDraft(String(cadenceEvery));
+  }, [cadenceEvery]);
+
+  const handleInput = (raw) => {
+    setDraft(raw);
+    const num = Number(raw);
+    if (raw.trim() !== '' && Number.isFinite(num) && num >= 2 && num <= 50) {
+      onChangeCadence(Math.round(num));
+    }
+  };
+  const handleBlur = () => {
+    const clamped = Math.min(50, Math.max(2, Math.round(Number(draft) || 2)));
+    setDraft(String(clamped));
+    onChangeCadence(clamped);
+  };
+
   return (
     <div className="inspector-section">
       <SectionBanner
@@ -54,7 +74,7 @@ function CadenceScheduleSection({ cadenceEvery, onChangeCadence }) {
         {isPinned && (
           <div className="field-row-tight">
             <span className="field-label">Show every</span>
-            <input type="number" aria-label="Repeat Every N Messages" className="input-number readout-mono" style={{ width: 64 }} min={2} max={50} value={cadenceEvery} onChange={(e) => onChangeCadence(Math.max(2, Number(e.target.value) || 2))} />
+            <input type="number" aria-label="Repeat Every N Messages" className="input-number readout-mono" style={{ width: 64 }} min={2} max={50} value={draft} onChange={(e) => handleInput(e.target.value)} onBlur={handleBlur} />
             <span className="field-label">messages</span>
           </div>
         )}

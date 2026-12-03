@@ -39,6 +39,7 @@ describe('Editor UI, Drill-Down Message Editor & Preview Scaling', () => {
   it('excludes Auto-Push, opens Single-Message Editor drill-down, edits cadence/paint, and pushes live', () => {
     render(<App />);
     expect(screen.queryByText(/Auto-Push/i)).toBeNull();
+    expect(screen.queryByTitle(/1-Click Switch/i)).toBeNull();
     expect(screen.getByText('LIVE')).not.toBeNull();
 
     // Toggle Shuffle mode in MessageList
@@ -103,5 +104,49 @@ describe('Editor UI, Drill-Down Message Editor & Preview Scaling', () => {
 
     const select = screen.getByLabelText('Active Profile');
     expect(select.options).toHaveLength(2);
+  });
+
+  it('preserves UNPUSHED status across editor reloads when draft differs from STORAGE_KEY_LIVE', () => {
+    const firstRender = render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /^Push Live/i }));
+    expect(screen.getByText('LIVE')).not.toBeNull();
+
+    // Duplicate profile (modifies AppState activeProfileId without pushing live)
+    fireEvent.click(screen.getByTitle('Duplicate Profile'));
+    expect(screen.getByText('UNPUSHED')).not.toBeNull();
+    firstRender.unmount();
+
+    // Simulate reopening OBS Dock / reloading editor
+    render(<App />);
+    expect(screen.getByText('UNPUSHED')).not.toBeNull();
+  });
+
+  it('opens ExportModal and EmotePicker from default App wiring and inserts emote into message', () => {
+    render(<App />);
+
+    // Open Export & OBS Links modal via ProfileBar Share button
+    fireEvent.click(screen.getByTitle('OBS Links & Export'));
+    expect(screen.getByRole('dialog', { name: /Export & OBS Links/i })).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog', { name: /Export & OBS Links/i })).toBeNull();
+
+    // Open Single-Message Editor -> click Emote toolbar button -> insert Direct Image URL emote
+    fireEvent.click(screen.getAllByRole('button', { name: /Edit/i })[0]);
+    fireEvent.click(screen.getByRole('button', { name: /Emote/i }));
+    expect(screen.getByRole('dialog', { name: 'Emote Picker' })).not.toBeNull();
+
+    fireEvent.click(screen.getByRole('tab', { name: /Direct Image URL/i }));
+    fireEvent.change(screen.getByLabelText('Image URL'), {
+      target: { value: 'https://cdn.7tv.app/emote/abc/2x.webp' },
+    });
+    fireEvent.change(screen.getByLabelText('Alt Label (optional)'), {
+      target: { value: 'catJAM' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Insert Emote' }));
+
+    // Modal closes and message now contains the inserted emote img
+    expect(screen.queryByRole('dialog', { name: 'Emote Picker' })).toBeNull();
+    const editorBox = screen.getByLabelText('Message Text');
+    expect(editorBox.querySelector('img.rte-emote')?.getAttribute('alt')).toBe('catJAM');
   });
 });

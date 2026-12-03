@@ -56,7 +56,9 @@ export class TickerEngine {
   }
 
   applyGlobalStyles(profile) {
-    applyProfileStylesToViewport(this.viewportEl, profile);
+    applyProfileStylesToViewport(this.viewportEl, profile, () => {
+      if (this.isRunning) this.reflowActiveQueue();
+    });
   }
 
   refillWaitingQueue() {
@@ -88,7 +90,9 @@ export class TickerEngine {
     itemEl.appendChild(contentSpan);
 
     for (const img of itemEl.querySelectorAll('img.ticker-emote')) {
-      img.addEventListener('load', () => this.reflowActiveQueue(), { once: true });
+      const onSettled = () => this.reflowActiveQueue();
+      img.addEventListener('load', onSettled, { once: true });
+      img.addEventListener('error', onSettled, { once: true });
     }
 
     itemEl.appendChild(createSeparatorNode(doc, this.liveProfile.separator));
@@ -168,6 +172,7 @@ export class TickerEngine {
       curr.x = isLtr ? prev.x - curr.width : prev.x + prev.width;
       setItemTransform(curr.el, curr.x);
     }
+    this.spawnNextIfNeeded();
   }
 
   _despawnExitedItems(viewportWidth) {

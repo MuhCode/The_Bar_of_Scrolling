@@ -6,6 +6,7 @@ import { InlineColorDrawer } from '../src/editor/components/ColorPicker.jsx';
 import {
   applyColorOrHighlightRange,
   clearFormattingInRange,
+  insertEmoteAtSelection,
   toggleBoldOrItalic,
 } from '../src/editor/richTextCommands.js';
 import {
@@ -102,5 +103,36 @@ describe('Visual Rich Text, Multi-Colors & Custom Color Picker', () => {
 
     expect(onChange).toHaveBeenCalledTimes(2);
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('round-trips combined bold+italic and inserts emotes at cursor inside colored text without corrupting tags', () => {
+    const editorEl = document.createElement('div');
+    document.body.appendChild(editorEl);
+    populateEditorDom(editorEl, 'Subscribe now');
+
+    let sel = { start: 0, end: 9 };
+    sel = toggleBoldOrItalic(editorEl, sel, 'bold');
+    sel = toggleBoldOrItalic(editorEl, sel, 'italic');
+    const boldItalicMarkup = serializeEditorDom(editorEl);
+    expect(boldItalicMarkup).toBe('***Subscribe*** now');
+
+    // Repopulate to verify ***Subscribe*** parses back without literal asterisks
+    populateEditorDom(editorEl, boldItalicMarkup);
+    expect(editorEl.textContent).toBe('Subscribe now');
+    expect(editorEl.querySelector('strong em')?.textContent).toBe('Subscribe');
+    expect(stripMarkupToPlainText(boldItalicMarkup)).toBe('Subscribe now');
+
+    // Insert emote right in the middle of a colored span (offset 6 of "Hello world")
+    populateEditorDom(editorEl, '[color:#38BDF8]Hello world[/color]');
+    const afterEmote = insertEmoteAtSelection(
+      editorEl,
+      { start: 6, end: 6 },
+      '[emote:catJAM|https://cdn.7tv.app/emote/123/2x.webp]',
+    );
+    expect(afterEmote).toEqual({ start: 7, end: 7 });
+    expect(serializeEditorDom(editorEl)).toBe(
+      '[color:#38BDF8]Hello [/color][emote:catJAM|https://cdn.7tv.app/emote/123/2x.webp][color:#38BDF8]world[/color]',
+    );
+    editorEl.remove();
   });
 });

@@ -56,7 +56,7 @@ function PaintMotionSliders({ paint, onChange }) {
   return (
     <>
       {showAngle && <SliderField label="Blend Direction" value={paint.angleDeg} min={0} max={360} unit="°" onChange={(angleDeg) => onChange({ ...paint, angleDeg })} />}
-      {showSpeed && <SliderField label="Animation Speed (lower = faster)" value={paint.speedSec} min={0.5} max={15} step={0.5} unit="s" onChange={(speedSec) => onChange({ ...paint, speedSec })} />}
+      {showSpeed && <SliderField label="Animation Speed (lower = faster)" value={paint.speedSec} min={0.5} max={20} step={0.5} unit="s" onChange={(speedSec) => onChange({ ...paint, speedSec })} />}
     </>
   );
 }
@@ -100,7 +100,7 @@ function OutlineActiveControls({ outline, onChange }) {
           {outline.mode === 'pulse' && <ColorFieldButton label="Outline 2" value={c2} onChange={(hex) => onChange({ ...outline, colors: [c1, hex] })} />}
         </div>
       )}
-      {needsSpeed && <SliderField label="Outline Animation Speed (lower = faster)" value={outline.speedSec} min={0.5} max={15} step={0.5} unit="s" onChange={(speedSec) => onChange({ ...outline, speedSec })} />}
+      {needsSpeed && <SliderField label="Outline Animation Speed (lower = faster)" value={outline.speedSec} min={0.5} max={20} step={0.5} unit="s" onChange={(speedSec) => onChange({ ...outline, speedSec })} />}
     </div>
   );
 }

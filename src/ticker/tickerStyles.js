@@ -22,13 +22,13 @@ export function hexToRgba(hex, opacity) {
   return `rgba(${r}, ${g}, ${b}, ${safeAlpha})`;
 }
 
-export function ensureGoogleFontLoaded(fontFamily, doc = document) {
+export function ensureGoogleFontLoaded(fontFamily, doc = document, onFontLoad = null) {
   if (!doc || !doc.head || !CURATED_GOOGLE_FONTS.includes(fontFamily)) {
     return;
   }
 
   const encodedFamily = encodeURIComponent(fontFamily).replace(/%20/g, '+');
-  const href = `https://fonts.googleapis.com/css?family=${encodedFamily}:300,400,600,700,800,900&display=swap`;
+  const href = `https://fonts.googleapis.com/css?family=${encodedFamily}:300,400,500,600,700,800,900&display=swap`;
 
   let linkEl = doc.getElementById(GOOGLE_FONT_LINK_ID);
   if (!linkEl) {
@@ -39,11 +39,21 @@ export function ensureGoogleFontLoaded(fontFamily, doc = document) {
   }
 
   if (linkEl.getAttribute('href') !== href) {
+    if (typeof onFontLoad === 'function') {
+      linkEl.addEventListener(
+        'load',
+        () => {
+          if (doc.fonts?.ready) doc.fonts.ready.then(onFontLoad);
+          else onFontLoad();
+        },
+        { once: true },
+      );
+    }
     linkEl.setAttribute('href', href);
   }
 }
 
-export function applyProfileStylesToViewport(viewportEl, profile) {
+export function applyProfileStylesToViewport(viewportEl, profile, onFontLoad = null) {
   if (!viewportEl || !profile) {
     return;
   }
@@ -72,7 +82,7 @@ export function applyProfileStylesToViewport(viewportEl, profile) {
   style.borderRadius = `${background.borderRadiusPx}px`;
 
   syncBarBorderElement(viewportEl, barBorder);
-  ensureGoogleFontLoaded(font.family, viewportEl.ownerDocument);
+  ensureGoogleFontLoaded(font.family, viewportEl.ownerDocument, onFontLoad);
 }
 
 export function measureElementWidth(el) {

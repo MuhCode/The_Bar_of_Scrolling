@@ -1,4 +1,4 @@
-import { isSafeHttpUrl, parseMessageTokens } from '../shared/parser.js';
+import { isSafeHttpUrl, parseMessageTokens, sanitizeEmoteAlt } from '../shared/parser.js';
 import { sanitizeHexColor } from '../shared/schema.js';
 
 export function wrapTextSelection(text, start, end, prefix, suffix = prefix) {
@@ -74,7 +74,8 @@ export function runsToMarkup(runs) {
   let out = '';
   for (const run of mergeAdjacentRuns(runs)) {
     if (run.kind === 'emote') {
-      out += run.alt ? `[emote:${run.alt}|${run.value}]` : `[emote:${run.value}]`;
+      const safeAlt = sanitizeEmoteAlt(run.alt);
+      out += safeAlt ? `[emote:${safeAlt}|${run.value}]` : `[emote:${run.value}]`;
       continue;
     }
     let seg = run.text;
@@ -93,7 +94,8 @@ function createRunDomNode(run, doc) {
     img.className = 'rte-emote';
     img.dataset.rtEmote = '1';
     img.src = run.value;
-    img.alt = run.alt || '';
+    img.alt = sanitizeEmoteAlt(run.alt);
+    if (img.alt) img.title = img.alt;
     img.contentEditable = 'false';
     return img;
   }
@@ -162,10 +164,7 @@ export function serializeEditorDom(editorEl) {
 
 export function stripMarkupToPlainText(markup) {
   if (typeof markup !== 'string' || !markup) return '';
-  return markup
-    .replace(/\[emote:([^|\]]+)\|[^\]]+\]/g, ':$1:')
-    .replace(/\[emote:[^\]]+\]/g, ':emote:')
-    .replace(/\[\/?(?:color|bg)(?::[^\]]+)?\]/g, '')
-    .replace(/\*\*([^*]+)\*\*/g, '$1')
-    .replace(/\*([^*]+)\*/g, '$1');
+  return tokensToFlatRuns(parseMessageTokens(markup))
+    .map((run) => (run.kind === 'emote' ? `:${run.alt || 'emote'}:` : run.text))
+    .join('');
 }

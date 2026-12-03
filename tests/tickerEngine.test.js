@@ -193,4 +193,34 @@ describe('TickerEngine', () => {
     expect(firstMsgSpan.style.animation).toContain('ticker-stroke-pulse');
     engine.destroy();
   });
+
+  it('reflows activeQueue when an emote image fails to load and swaps to text fallback', () => {
+    const { viewportEl, trackEl } = createFixtureDom(1000);
+    const profile = createDefaultProfile('Emote Fallback');
+    profile.messages = [
+      {
+        id: 'em_1',
+        text: 'Hype [emote:KEKW|https://cdn.7tv.app/emote/broken/2x.webp]',
+        enabled: true,
+      },
+    ];
+
+    const engine = new TickerEngine({ viewportEl, trackEl, profile });
+    const firstEmoteImg = trackEl.querySelector('img.ticker-emote');
+    expect(firstEmoteImg).not.toBeNull();
+
+    // Simulate fallback text expanding item width from 300px to 420px on image error
+    widthMock.mockImplementation(() => ({
+      width: 420,
+      height: 40,
+      top: 0,
+      left: 0,
+      right: 420,
+      bottom: 40,
+    }));
+
+    firstEmoteImg.dispatchEvent(new Event('error'));
+    expect(engine.activeQueue[1].x).toBe(1420);
+    engine.destroy();
+  });
 });

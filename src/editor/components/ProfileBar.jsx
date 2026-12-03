@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Check, Copy, Pencil, Plus, Share2, Trash2, X, Zap } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, Copy, Pencil, Plus, Share2, Trash2, X } from 'lucide-react';
 
 function InlineNamePrompt({ initialValue, placeholder, onSubmit, onCancel }) {
   const [value, setValue] = useState(initialValue);
@@ -73,10 +73,8 @@ function ProfileSelectControls({
   profiles,
   activeId,
   liveProfileId,
-  instantSwitch,
   isSynced,
   onSwitch,
-  onToggleInstant,
 }) {
   return (
     <div className="profile-primary-group">
@@ -84,7 +82,7 @@ function ProfileSelectControls({
         aria-label="Active Profile"
         className="profile-select"
         value={activeId}
-        onChange={(e) => onSwitch(e.target.value, instantSwitch)}
+        onChange={(e) => onSwitch(e.target.value)}
       >
         {profiles.map((p) => (
           <option key={p.id} value={p.id}>
@@ -92,15 +90,6 @@ function ProfileSelectControls({
           </option>
         ))}
       </select>
-      <button
-        type="button"
-        className={`btn btn-icon ${instantSwitch ? 'btn-active-tab' : ''}`}
-        title="1-Click Switch & Push Live"
-        aria-pressed={instantSwitch}
-        onClick={onToggleInstant}
-      >
-        <Zap size={16} />
-      </button>
       <span className={`status-pill ${isSynced ? 'is-live' : 'is-dirty'}`}>
         <span className="status-dot" />
         {isSynced ? 'LIVE' : 'UNPUSHED'}
@@ -111,7 +100,10 @@ function ProfileSelectControls({
 
 export function ProfileBar(props) {
   const [promptMode, setPromptMode] = useState(null);
-  const [instantSwitch, setInstantSwitch] = useState(false);
+
+  useEffect(() => {
+    setPromptMode(null);
+  }, [props.activeProfile.id]);
   const isSynced = !props.isDirty && props.activeProfile.id === props.liveProfileId;
   const handleConfirm = (text) => {
     (promptMode === 'create' ? props.onCreateProfile : props.onRenameProfile)(text);
@@ -124,10 +116,8 @@ export function ProfileBar(props) {
         profiles={props.profiles}
         activeId={props.activeProfile.id}
         liveProfileId={props.liveProfileId}
-        instantSwitch={instantSwitch}
         isSynced={isSynced}
         onSwitch={props.onSwitchProfile}
-        onToggleInstant={() => setInstantSwitch((v) => !v)}
       />
       <ProfileActionButtons
         canDelete={props.profiles.length > 1}

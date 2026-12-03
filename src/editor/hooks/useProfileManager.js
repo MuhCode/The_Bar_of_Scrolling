@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { validateProfile } from '../../shared/schema.js';
-import { loadAppState, saveAppState, saveLiveProfile } from '../../shared/storage.js';
+import {
+  loadAppState,
+  readStoredLiveProfile,
+  saveAppState,
+  saveLiveProfile,
+} from '../../shared/storage.js';
 import {
   areProfilesEqual,
   createProfileEntry,
@@ -16,7 +21,8 @@ function resolveInitialBundle() {
   const state = loadAppState();
   const active =
     state.profiles.find((p) => p.id === state.activeProfileId) || state.profiles[0];
-  return { state, active };
+  const live = readStoredLiveProfile() || active;
+  return { state, active, live };
 }
 
 function useBroadcastSync(lastPushedProfile) {
@@ -82,17 +88,15 @@ function useCrudHandlers(appState, draftProfile, applyTransition) {
   return { handleCreateProfile, handleDuplicateProfile, handleRenameProfile, handleDeleteProfile };
 }
 
-function useProfileNavigation(appState, draftProfile, pushTargetLive, applyTransition) {
+function useProfileNavigation(appState, draftProfile, applyTransition) {
   const handleSwitchProfile = useCallback(
-    (id, pushNow = false) => {
+    (id) => {
       const saved = upsertProfileInState(appState, draftProfile);
       const target = saved.profiles.find((p) => p.id === id);
       if (!target) return;
-      const nextState = { ...saved, activeProfileId: target.id };
-      if (pushNow) pushTargetLive(target, nextState);
-      else applyTransition(nextState, target);
+      applyTransition({ ...saved, activeProfileId: target.id }, target);
     },
-    [appState, draftProfile, pushTargetLive, applyTransition],
+    [appState, draftProfile, applyTransition],
   );
 
   const replaceAppState = useCallback(
@@ -107,10 +111,10 @@ function useProfileNavigation(appState, draftProfile, pushTargetLive, applyTrans
 }
 
 export function useProfileManager() {
-  const [{ state: initState, active: initActive }] = useState(resolveInitialBundle);
+  const [{ state: initState, active: initActive, live: initLive }] = useState(resolveInitialBundle);
   const [appState, setAppState] = useState(initState);
   const [draftProfile, setDraftProfile] = useState(initActive);
-  const [lastPushed, setLastPushed] = useState(initActive);
+  const [lastPushed, setLastPushed] = useState(initLive);
   const [toastText, setToastText] = useState('');
 
   const postPush = useBroadcastSync(lastPushed);
@@ -133,7 +137,7 @@ export function useProfileManager() {
 
   const handlePushLive = useCallback(() => pushTargetLive(draftProfile, appState), [pushTargetLive, draftProfile, appState]);
   const crud = useCrudHandlers(appState, draftProfile, applyTransition);
-  const nav = useProfileNavigation(appState, draftProfile, pushTargetLive, applyTransition);
+  const nav = useProfileNavigation(appState, draftProfile, applyTransition);
 
   return {
     appState, draftProfile, setDraftProfile, liveProfileId: lastPushed.id,

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Radio } from 'lucide-react';
+import { EmotePicker } from './components/EmotePicker.jsx';
+import { ExportModal } from './components/ExportModal.jsx';
 import { MessageEditorView } from './components/MessageEditorView.jsx';
 import { MessageList } from './components/MessageList.jsx';
 import { MessageSampleBox } from './components/MessageSampleBox.jsx';
@@ -62,7 +64,13 @@ function LeftControlsColumn({ draftProfile, activeMsg, activeIdx, onSelectMsg, o
   );
 }
 
-export function App({ renderEmotePicker = null, renderExportModal = null }) {
+const defaultEmotePicker = (props) => <EmotePicker {...props} />;
+const defaultExportModal = (props) => <ExportModal {...props} />;
+
+export function App({
+  renderEmotePicker = defaultEmotePicker,
+  renderExportModal = defaultExportModal,
+}) {
   const mgr = useProfileManager();
   const [selectedMsgId, setSelectedMsgId] = useState(null);
   const [emoteCb, setEmoteCb] = useState(null);

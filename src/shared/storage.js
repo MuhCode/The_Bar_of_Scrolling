@@ -1,13 +1,12 @@
-import {
-  compressToEncodedURIComponent,
-  decompressFromEncodedURIComponent,
-} from 'lz-string';
+import LZString from 'lz-string';
 import {
   createDefaultAppState,
   createDefaultProfile,
   validateAppState,
   validateProfile,
 } from './schema.js';
+
+const { compressToEncodedURIComponent, decompressFromEncodedURIComponent } = LZString;
 
 export const STORAGE_KEY_STATE = 'obs_ticker_app_state_v1';
 export const STORAGE_KEY_LIVE = 'obs_ticker_live_profile_v1';
@@ -109,6 +108,12 @@ export function saveLiveProfile(profile) {
   return writeStorageItem(STORAGE_KEY_LIVE, JSON.stringify(validated));
 }
 
+export function readStoredLiveProfile() {
+  const rawLive = readStorageItem(STORAGE_KEY_LIVE);
+  const parsedLive = parseStoredJson(rawLive, STORAGE_KEY_LIVE);
+  return isObjectRecord(parsedLive) ? validateProfile(parsedLive) : null;
+}
+
 export function loadLiveProfile() {
   if (typeof window !== 'undefined') {
     const hashProfile = decodeProfileFromHash(window.location.hash);
@@ -121,13 +126,7 @@ export function loadLiveProfile() {
     }
   }
 
-  const rawLive = readStorageItem(STORAGE_KEY_LIVE);
-  const parsedLive = parseStoredJson(rawLive, STORAGE_KEY_LIVE);
-  if (isObjectRecord(parsedLive)) {
-    return validateProfile(parsedLive);
-  }
-
-  return createDefaultProfile('General');
+  return readStoredLiveProfile() || createDefaultProfile('General');
 }
 
 export function generateConfigJsContent(profile) {

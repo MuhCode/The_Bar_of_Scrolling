@@ -4,6 +4,8 @@ import {
   applyColorOrHighlightRange,
   clearFormattingInRange,
   getEditorSelectionOffsets,
+  insertEmoteAtSelection,
+  insertPlainTextInEditor,
   toggleBoldOrItalic,
 } from '../richTextCommands.js';
 import {
@@ -76,7 +78,7 @@ function useVisualEditorController(value, onChange) {
   const captureSelection = useCallback(() => {
     if (!editorRef.current) return;
     const offsets = getEditorSelectionOffsets(editorRef.current);
-    if (offsets && offsets.end > offsets.start) {
+    if (offsets) {
       savedOffsetsRef.current = offsets;
     }
   }, []);
@@ -99,8 +101,7 @@ function bindEditorKeyboardAndPaste(ctrl) {
   const onKeyDown = (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      document.execCommand?.('insertText', false, ' ');
-      ctrl.syncToParent();
+      ctrl.runCmd((el, sel) => insertPlainTextInEditor(el, sel, ' '));
       return;
     }
     if ((e.ctrlKey || e.metaKey) && (e.key === 'b' || e.key === 'B')) {
@@ -114,8 +115,7 @@ function bindEditorKeyboardAndPaste(ctrl) {
   const onPaste = (e) => {
     e.preventDefault();
     const plain = (e.clipboardData?.getData('text/plain') || '').replace(/[\r\n]+/g, ' ');
-    document.execCommand?.('insertText', false, plain);
-    ctrl.syncToParent();
+    if (plain) ctrl.runCmd((el, sel) => insertPlainTextInEditor(el, sel, plain));
   };
   return { onKeyDown, onPaste };
 }
@@ -128,9 +128,7 @@ export function RichTextEditor({ value, onChange, onRequestEmotePicker }) {
   const { onKeyDown, onPaste } = bindEditorKeyboardAndPaste(ctrl);
 
   const handleEmote = () => onRequestEmotePicker?.((tag) => {
-    const next = `${ctrl.lastMarkupRef.current || ''}${tag}`;
-    ctrl.lastMarkupRef.current = null;
-    onChange(next);
+    ctrl.runCmd((el, sel) => insertEmoteAtSelection(el, sel, tag));
   });
 
   return (
