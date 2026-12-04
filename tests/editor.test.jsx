@@ -124,28 +124,28 @@ describe('Editor UI, Drill-Down Message Editor & Preview Scaling', () => {
   it('opens ExportModal and EmotePicker from default App wiring and inserts emote into message', () => {
     render(<App />);
 
-    // Open Export & OBS Links modal via ProfileBar Share button
+    // Open Backup & Export modal via ProfileBar Share button
     fireEvent.click(screen.getByTitle('OBS Links & Export'));
-    expect(screen.getByRole('dialog', { name: /Export & OBS Links/i })).not.toBeNull();
+    expect(screen.getByRole('dialog', { name: /Backup & Export/i })).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(screen.queryByRole('dialog', { name: /Export & OBS Links/i })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: /Backup & Export/i })).toBeNull();
 
     // Open Single-Message Editor -> click Emote toolbar button -> insert Direct Image URL emote
     fireEvent.click(screen.getAllByRole('button', { name: /Edit/i })[0]);
     fireEvent.click(screen.getByRole('button', { name: /Emote/i }));
-    expect(screen.getByRole('dialog', { name: 'Emote Picker' })).not.toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Insert Image' })).not.toBeNull();
 
     fireEvent.click(screen.getByRole('tab', { name: /Direct Image URL/i }));
     fireEvent.change(screen.getByLabelText('Image URL'), {
-      target: { value: 'https://cdn.7tv.app/emote/abc/2x.webp' },
+      target: { value: 'https://example.com/emote.webp' },
     });
     fireEvent.change(screen.getByLabelText('Alt Label (optional)'), {
       target: { value: 'catJAM' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Insert Emote' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Insert Image' }));
 
     // Modal closes and message now contains the inserted emote img
-    expect(screen.queryByRole('dialog', { name: 'Emote Picker' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Insert Image' })).toBeNull();
     const editorBox = screen.getByLabelText('Message Text');
     expect(editorBox.querySelector('img.rte-emote')?.getAttribute('alt')).toBe('catJAM');
   });

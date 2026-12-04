@@ -1,45 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Copy, Download, FileCode2, Link2, Upload, Wand2, X } from 'lucide-react';
-import { generateObsLuaScript } from '../../shared/obsLuaTemplate.js';
+import { useEffect, useRef, useState } from 'react';
+import { Download, FileCode2, Upload, X } from 'lucide-react';
 import {
   createDefaultAppState,
   validateAppState,
   validateProfile,
 } from '../../shared/schema.js';
-import {
-  MAX_SAFE_URL_LENGTH,
-  encodeProfileToHash,
-  generateConfigJsContent,
-} from '../../shared/storage.js';
+import { generateConfigJsContent } from '../../shared/storage.js';
 import { upsertProfileInState } from '../profileActions.js';
 
 function isPlainObject(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
-/**
- * Resolves the live ticker overlay URL relative to the current editor location
- * so file:// and subpath deployments (e.g. GitHub Pages) work reliably.
- */
-export function resolveEditorDockUrl() {
-  if (typeof window === 'undefined') {
-    return './index.html';
-  }
-  const clean = new URL(window.location.href);
-  clean.search = '';
-  clean.hash = '';
-  return clean.href;
-}
-
-export function resolveLiveTickerUrl() {
-  return typeof window !== 'undefined'
-    ? new URL('./ticker.html', window.location.href).href
-    : './ticker.html';
-}
-
-/**
- * Converts a profile name into a safe lowercase filename slug.
- */
 export function sanitizeProfileFilename(name) {
   const raw = typeof name === 'string' ? name : '';
   const slug = raw
@@ -49,10 +21,6 @@ export function sanitizeProfileFilename(name) {
   return slug || 'profile';
 }
 
-/**
- * Strictly discriminates between an AppState backup JSON, a single Profile JSON,
- * and malformed or unrelated payloads so invalid objects never become silent defaults.
- */
 export function parseImportedJsonPayload(rawJsonText, currentAppState) {
   let parsed;
   try {
@@ -97,34 +65,6 @@ export function parseImportedJsonPayload(rawJsonText, currentAppState) {
   };
 }
 
-async function copyTextToClipboard(text) {
-  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      // Fall through to execCommand fallback when Clipboard API is restricted.
-    }
-  }
-
-  if (typeof document !== 'undefined' && typeof document.execCommand === 'function') {
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.setAttribute('readonly', '');
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
-    try {
-      return document.execCommand('copy');
-    } finally {
-      textarea.remove();
-    }
-  }
-
-  return false;
-}
-
 function downloadTextFile(filename, content, mimeType) {
   if (typeof document === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) {
     return;
@@ -157,101 +97,6 @@ function readUploadedFileText(file) {
   });
 }
 
-function UrlCopyRow({ label, url, hint, isCopied, onCopy, headerRight = null }) {
-  return (
-    <div className="field-col">
-      <div className="field-row">
-        <span className="field-label">{label}</span>
-        {headerRight}
-      </div>
-      <div className="modal-url-box">
-        <span className="modal-url-text" title={url}>
-          {url}
-        </span>
-        <button
-          type="button"
-          className="btn btn-sm"
-          style={isCopied ? { color: 'var(--live-green)', borderColor: 'var(--live-green)' } : undefined}
-          aria-label={`Copy ${label}`}
-          onClick={onCopy}
-        >
-          {isCopied ? <Check size={16} /> : <Copy size={16} />}
-          <span>{isCopied ? 'Copied' : 'Copy'}</span>
-        </button>
-      </div>
-      <span className="field-hint">{hint}</span>
-    </div>
-  );
-}
-
-function BrowserUrlsSection({ draftProfile, copiedKey, onCopyUrl, onDownloadLua }) {
-  const editorDockUrl = resolveEditorDockUrl();
-  const liveTickerUrl = resolveLiveTickerUrl();
-  const snapshotUrl = useMemo(
-    () => `${liveTickerUrl}${encodeProfileToHash(draftProfile)}`,
-    [liveTickerUrl, draftProfile],
-  );
-  const isOverLimit = snapshotUrl.length > MAX_SAFE_URL_LENGTH;
-
-  return (
-    <section className="modal-section" aria-label="OBS Browser Source URLs">
-      <div className="modal-section-header">
-        <h3 className="modal-section-title">OBS Quick Setup Wizard</h3>
-        <button
-          type="button"
-          className="btn btn-sm"
-          title="Download OBS Tools -> Scripts auto-creator"
-          onClick={() => onDownloadLua(liveTickerUrl)}
-        >
-          <Wand2 size={16} />
-          <span>Download OBS Auto-Setup (.lua)</span>
-        </button>
-      </div>
-
-      <UrlCopyRow
-        label="Step 1 — OBS Custom Browser Dock URL (Editor)"
-        url={editorDockUrl}
-        hint="In OBS: Docks -> Custom Browser Docks -> paste this URL to dock the control panel."
-        isCopied={copiedKey === 'dock'}
-        onCopy={() => onCopyUrl('dock', editorDockUrl)}
-      />
-
-      <UrlCopyRow
-        label="Step 2 — Live-Synced Overlay URL (Browser Source)"
-        url={liveTickerUrl}
-        hint="In OBS: Sources -> + -> Browser (1920 x 80) -> paste this URL (or run the .lua script above)."
-        isCopied={copiedKey === 'live'}
-        onCopy={() => onCopyUrl('live', liveTickerUrl)}
-        headerRight={
-          <span className="field-row-tight readout-mono">
-            <Link2 size={14} />
-            <span>1920 x 80</span>
-          </span>
-        }
-      />
-
-      <UrlCopyRow
-        label="Optional — Portable Snapshot URL"
-        url={snapshotUrl}
-        hint="Embeds the current draft directly in the #cfg= hash for standalone Browser Sources without localStorage sharing."
-        isCopied={copiedKey === 'snapshot'}
-        onCopy={() => onCopyUrl('snapshot', snapshotUrl)}
-        headerRight={
-          <span className="readout-mono">
-            {snapshotUrl.length} / {MAX_SAFE_URL_LENGTH} chars
-          </span>
-        }
-      />
-
-      {isOverLimit && (
-        <div className="modal-status is-warn" role="status">
-          Snapshot URL exceeds {MAX_SAFE_URL_LENGTH} characters and may be truncated by OBS or browsers. Use the Live-Synced Overlay URL, JSON backup, or offline config.js instead.
-        </div>
-      )}
-    </section>
-  );
-}
-
 function BackupRestoreSection({ appState, draftProfile, importStatus, onExportAll, onExportActive, onImportFile }) {
   const fileInputRef = useRef(null);
   const activeSlug = sanitizeProfileFilename(draftProfile?.name);
@@ -259,9 +104,7 @@ function BackupRestoreSection({ appState, draftProfile, importStatus, onExportAl
   const handleFileChange = async (event) => {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (!file) {
-      return;
-    }
+    if (!file) return;
     await onImportFile(file);
   };
 
@@ -327,29 +170,22 @@ function OfflineConfigSection({ onDownloadConfig }) {
   return (
     <section className="modal-section" aria-label="Offline Local Mode">
       <div className="modal-section-header">
-        <h3 className="modal-section-title">Offline Local Mode (config.js)</h3>
+        <h3 className="modal-section-title">Offline Ticker Config (config.js)</h3>
         <button type="button" className="btn btn-sm" onClick={onDownloadConfig}>
           <FileCode2 size={16} />
           <span>Download config.js</span>
         </button>
       </div>
 
-      <div className="field-col">
-        <span className="field-hint">
-          <strong>Instant Live Offline:</strong> Double-click <code className="readout-mono">Start-Offline-Live.bat</code> in the offline bundle folder so Push Live syncs immediately without exporting files.
-        </span>
-        <span className="field-hint">
-          <strong>Pure Static File Mode:</strong> Place <code className="readout-mono">config.js</code> next to <code className="readout-mono">ticker.html</code> and click <strong>Refresh cache of current page</strong> in OBS.
-        </span>
-      </div>
+      <span className="field-hint">
+        In the desktop app, <strong>Push Live</strong> writes <code className="readout-mono">config.js</code> automatically for OBS. You can also export a standalone copy here.
+      </span>
     </section>
   );
 }
 
 export function ExportModal({ appState, draftProfile, onImportState, onClose }) {
-  const [copiedKey, setCopiedKey] = useState(null);
   const [importStatus, setImportStatus] = useState(null);
-  const copyTimerRef = useRef(null);
 
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -358,27 +194,8 @@ export function ExportModal({ appState, draftProfile, onImportState, onClose }) 
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      if (copyTimerRef.current) {
-        clearTimeout(copyTimerRef.current);
-      }
-    };
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
-
-  const handleCopyUrl = async (key, text) => {
-    const ok = await copyTextToClipboard(text);
-    if (!ok) {
-      return;
-    }
-    setCopiedKey(key);
-    if (copyTimerRef.current) {
-      clearTimeout(copyTimerRef.current);
-    }
-    copyTimerRef.current = setTimeout(() => {
-      setCopiedKey(null);
-    }, 2000);
-  };
 
   const handleExportAll = () => {
     const validated = validateAppState(appState);
@@ -422,14 +239,6 @@ export function ExportModal({ appState, draftProfile, onImportState, onClose }) 
     );
   };
 
-  const handleDownloadLua = (targetUrl) => {
-    downloadTextFile(
-      'obs-ticker-setup.lua',
-      generateObsLuaScript(targetUrl),
-      'text/plain;charset=utf-8',
-    );
-  };
-
   return (
     <div
       className="modal-scrim"
@@ -445,7 +254,7 @@ export function ExportModal({ appState, draftProfile, onImportState, onClose }) 
       <div className="modal-card">
         <header className="modal-header">
           <h2 id="export-modal-title" className="modal-title">
-            Export &amp; OBS Links
+            Backup &amp; Export
           </h2>
           <button
             type="button"
@@ -459,13 +268,6 @@ export function ExportModal({ appState, draftProfile, onImportState, onClose }) 
         </header>
 
         <div className="modal-body">
-          <BrowserUrlsSection
-            draftProfile={draftProfile}
-            copiedKey={copiedKey}
-            onCopyUrl={handleCopyUrl}
-            onDownloadLua={handleDownloadLua}
-          />
-
           <BackupRestoreSection
             appState={appState}
             draftProfile={draftProfile}

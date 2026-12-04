@@ -1,21 +1,19 @@
-name: Deploy Pages & Offline Release ZIP
+name: CI & Offline Release Build
 
 on:
   push:
     branches: ['main']
     tags: ['v*']
+  pull_request:
+    branches: ['main']
   workflow_dispatch:
 
 concurrency:
-  group: 'pages-and-release-${{ github.ref }}'
+  group: 'ci-release-${{ github.ref }}'
   cancel-in-progress: true
 
 jobs:
-  build:
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
+  test-and-build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -33,78 +31,5 @@ jobs:
       - name: Run test suite
         run: npm test
 
-      - name: Build hosted web bundle
+      - name: Build production bundles
         run: npm run build
-
-      - name: Build standalone offline bundle
-        run: npm run build:offline
-
-      - name: Package offline ZIP archive
-        run: |
-          cd dist-offline
-          zip -r ../The_Bar_of_Scrolling_Offline.zip .
-
-      - name: Upload offline ZIP artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: The_Bar_of_Scrolling_Offline
-          path: The_Bar_of_Scrolling_Offline.zip
-
-      - name: Configure GitHub Pages
-        if: github.ref == 'refs/heads/main'
-        uses: actions/configure-pages@v5
-
-      - name: Upload Pages artifact
-        if: github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist/
-
-  deploy-pages:
-    if: github.ref == 'refs/heads/main'
-    needs: build
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
-
-  publish-release-zip:
-    needs: build
-    permissions:
-      contents: write
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Download offline ZIP artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: The_Bar_of_Scrolling_Offline
-
-      - name: Publish or update GitHub Release ZIP
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            TAG="${GITHUB_REF_NAME}"
-            TITLE="The Bar of Scrolling ${TAG}"
-          else
-            TAG="offline-latest"
-            TITLE="Latest Offline Bundle (main)"
-          fi
-
-          NOTES="Zero-install offline bundle containing editor.html, ticker.html, config.js, Start-Offline-Live.bat (instant localhost Push Live), and obs-ticker-setup.lua (1-click OBS source creator)."
-
-          if gh release view "${TAG}" >/dev/null 2>&1; then
-            gh release upload "${TAG}" The_Bar_of_Scrolling_Offline.zip --clobber
-          else
-            gh release create "${TAG}" The_Bar_of_Scrolling_Offline.zip --title "${TITLE}" --notes "${NOTES}"
-          fi

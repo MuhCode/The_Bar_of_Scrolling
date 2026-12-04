@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isSafeEmoteSource,
   isSafeHttpUrl,
   parseMessageTokens,
   renderTokensToFragment,
   sanitizeEmoteAlt,
 } from '../src/shared/parser.js';
 
-describe('isSafeHttpUrl', () => {
+describe('isSafeHttpUrl & isSafeEmoteSource', () => {
   it('accepts http and https URLs and rejects unsafe or malformed protocols', () => {
     expect(isSafeHttpUrl('https://cdn.7tv.app/emote/123/2x.webp')).toBe(true);
     expect(isSafeHttpUrl('http://example.com/icon.png')).toBe(true);
@@ -14,6 +15,13 @@ describe('isSafeHttpUrl', () => {
     expect(isSafeHttpUrl('data:image/png;base64,AAAA')).toBe(false);
     expect(isSafeHttpUrl('not a url')).toBe(false);
     expect(isSafeHttpUrl('')).toBe(false);
+  });
+
+  it('accepts safe base64 image data URIs for offline emotes and rejects html/script URIs', () => {
+    expect(isSafeEmoteSource('data:image/png;base64,iVBORw0KGgo=')).toBe(true);
+    expect(isSafeEmoteSource('data:image/webp;base64,UklGRg==')).toBe(true);
+    expect(isSafeEmoteSource('data:text/html;base64,PHNjcmlwdD4=')).toBe(false);
+    expect(isSafeEmoteSource('javascript:alert(1)')).toBe(false);
   });
 });
 

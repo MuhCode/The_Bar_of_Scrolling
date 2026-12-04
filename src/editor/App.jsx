@@ -11,19 +11,14 @@ import { StylePanel } from './components/StylePanel.jsx';
 import { useProfileManager } from './hooks/useProfileManager.js';
 
 function ObsSetupHintCard({ onOpenExport }) {
-  const tickerUrl =
-    typeof window !== 'undefined'
-      ? new URL('./ticker.html', window.location.href).href
-      : './ticker.html';
-
   return (
     <aside className="setup-hint-card">
       <div className="field-row">
-        <strong style={{ color: 'var(--text-primary)' }}>OBS Quick Setup</strong>
-        <button type="button" className="btn btn-sm" onClick={onOpenExport}>Export &amp; Links</button>
+        <strong style={{ color: 'var(--text-primary)' }}>OBS Local Overlay</strong>
+        <button type="button" className="btn btn-sm" onClick={onOpenExport}>Backup &amp; Export</button>
       </div>
-      <div>1. Add <strong>Browser Source</strong> (<span className="readout-mono">1920 x 80</span>) pointing to <code className="readout-mono">{tickerUrl}</code></div>
-      <div>2. Dock this editor via <strong>Docks &rarr; Custom Browser Docks</strong> and click <strong>Push Live</strong>.</div>
+      <div>1. Add a local <strong>Browser Source</strong> (<span className="readout-mono">1920 x 80</span>) pointing to your local <code className="readout-mono">ticker.html</code>.</div>
+      <div>2. Click <strong>Push Live</strong> below to update your stream overlay without refreshing OBS.</div>
     </aside>
   );
 }
