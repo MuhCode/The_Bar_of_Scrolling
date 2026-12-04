@@ -10,8 +10,43 @@
     "build": "vite build",
     "build:offline": "node scripts/build-offline.js",
     "electron:start": "electron .",
+    "dist:win": "npm run build && npm run build:offline && electron-builder --win",
     "preview": "vite preview",
     "test": "vitest run"
+  },
+  "build": {
+    "appId": "com.muhcode.thebarofscrolling",
+    "productName": "The Bar of Scrolling",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "dist-offline/ticker.html",
+        "to": "ticker.html"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "zip",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
   },
   "dependencies": {
     "@fontsource-variable/fredoka": "^5.3.0",
@@ -36,6 +71,7 @@
     "@testing-library/react": "^16.3.3",
     "@vitejs/plugin-react": "^6.3.0",
     "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "jsdom": "^31.0.1",
     "vite": "^8.4.1",
     "vite-plugin-singlefile": "^2.3.4",

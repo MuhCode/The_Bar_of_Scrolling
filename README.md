@@ -1,94 +1,61 @@
-# The Bar of Scrolling
+# The Bar of Scrolling (v1.0 Desktop)
 
-A free, lightweight scrolling text ticker for **OBS Studio**, **Streamlabs Desktop**, and **XSplit**. 
+A free, 100% offline scrolling text ticker desktop app for **OBS Studio**, **Streamlabs Desktop**, and **XSplit**.
 
-Tired of OBS cutting off your scrolling text when it gets too long? **The Bar of Scrolling** lets you add as many messages as you want, customize your colors and fonts, drop in 7TV/BTTV emotes, and update your ticker live mid-stream—with no accounts, no logins, and no stuttering.
+Tired of OBS cutting off your scrolling text when it gets too long? **The Bar of Scrolling** runs completely locally on your Windows PC with zero accounts, zero internet required, and smooth mid-stream updates.
 
 ## What You Can Do
+- **100% Offline Desktop App:** Runs natively on Windows with all 12 curated fonts bundled locally and zero external servers.
 - **No Character Limits:** Add as many announcements, socials, and subathon goals as you want without anything getting cut off.
-- **Smooth Mid-Stream Updates:** Edit your text or swap profiles while you're live. Whatever is currently on screen finishes scrolling cleanly before your new messages slide in—no awkward jumps or resets.
-- **Saveable Profiles:** Keep separate setups for *General*, *Subathon*, *BRB*, or special events—preview changes safely and hit **Push Live** whenever you're ready.
-- **Custom Emotes & Styling:** Search and insert **7TV** and **BTTV** channel emotes, paste direct image links, and style words with bold, italics, colors, and highlight badges.
-- **Stream-Friendly:** Built to be ultra-lightweight so it won't eat up your CPU or GPU while you're gaming.
+- **Fast Inline Editing:** Click any plain-text message in the main list to edit it inline, or click **Edit** for rich colors, highlights, cadence pinning, and local image/emote insertion.
+- **Save Draft vs. Push Live:** Save drafts to disk anytime, and hit **Push Live** when you're ready for stream. OBS picks up your changes smoothly without refreshing or restarting the scroll.
+- **1-Click OBS Setup:** Connect directly to **OBS Studio 28+** via OBS WebSocket to auto-create and size your `1920x80` local ticker source.
 
 ---
 
-## How to Set It Up in OBS Studio
+## Installation (Windows)
 
-### Option 1: Live OBS Dock (Recommended)
-*Best if you want a control panel right inside OBS to update your ticker live while streaming.*
+Download the latest release from **GitHub Releases**:
+- **`.exe` Installer:** Run the setup wizard to install to Windows with Start Menu / Desktop shortcuts.
+- **Portable `.zip`:** Unzip anywhere and launch `The Bar of Scrolling.exe` directly with no installation step.
 
-1. **Add the Control Panel:**
-   - In OBS Studio, click **Docks** in the top menu, then select **Custom Browser Docks...**
-   - Give it a name (like `Ticker Controls`) and paste the hosted link (`https://muhcode.github.io/The_Bar_of_Scrolling/`).
-   - Click **Apply**, then drag and dock the panel wherever you like in OBS.
-2. **Add the Scrolling Bar to Your Scene:**
-   - **1-Click Shortcut (Optional):** Inside the editor, click **Export & Links -> Download OBS Auto-Setup (`.lua`)**. In OBS, open **Tools -> Scripts**, click **+** to add `obs-ticker-setup.lua`, and click **Create / Update Ticker in Current Scene (`1920x80`)**!
-   - **Or Add Manually:** In your Sources list, click **+** and choose **Browser**, paste the hosted link to `ticker.html` (available under **Export & Links**), set **Width** to `1920` and **Height** to `80`, and click **OK**.
-3. **Go Live:**
-   - Customize your messages, colors, and emotes inside your new OBS Dock and hit **Push Live** whenever you're ready. Your stream will update automatically!
-
-### Option 2: Offline Mode (No Internet Needed)
-*Best if you prefer keeping everything as local files on your PC—zero coding or Node.js required.*
-
-1. Download **`The_Bar_of_Scrolling_Offline.zip`** from the **Releases** section on the right side of this GitHub page and unzip it anywhere.
-2. Choose whichever workflow you prefer:
-   - **Instant Push-Live Mode (Easiest):** Double-click **`Start-Offline-Live.bat`** inside the unzipped folder. It opens the editor in your browser and prints two local links to paste into OBS (`Docks -> Custom Browser Docks` and `Browser` source at `1920` × `80`). Whenever that window is open, clicking **Push Live** updates OBS immediately!
-   - **Pure Static File Mode (No Background Window):**
-     1. In OBS Studio, add a new **Browser** source, check **Local file**, and select `ticker.html` at `1920` × `80` *(or load `obs-ticker-setup.lua` via **Tools -> Scripts** to create it in one click)*.
-     2. Double-click `editor.html` to edit your messages, click **OBS Links & Export -> Download `config.js`** into that same folder (replacing the old `config.js`), and click **Refresh cache of current page** in OBS.
+Both builds store your profiles and OBS overlay files safely in `%APPDATA%\The Bar of Scrolling\`.
 
 ---
 
-## Formatting & Emote Cheat Sheet
+## Connecting to OBS Studio (1-Click)
 
-You can use the toolbar buttons right inside the editor, or type these shortcuts directly into any message:
+1. In **OBS Studio 28+**, open **Tools -> WebSocket Server Settings** and check **Enable WebSocket server** (default port `4455`).
+2. Inside **The Bar of Scrolling**, click **Add to OBS**, enter your port (and password if enabled), and click **Add / Update Ticker in OBS**.
+3. Hit **Push Live** whenever you want your changes to slide into the stream overlay.
 
-| What You Type | What Shows on Stream |
-| :--- | :--- |
-| `**text**` | **Bold** text |
-| `*text*` | *Italic* text |
-| `***text***` | ***Bold & Italic*** text |
-| `[color:#38BDF8]text[/color]` | Custom colored text (any hex code) |
-| `[bg:#18181B]text[/bg]` | Rounded highlight badge behind text |
-| `[emote:ALT\|https://...]` | Inline 7TV, BTTV, or custom image emote |
+*(Manual fallback: You can also add a **Browser Source** in OBS -> check **Local file** -> select `%APPDATA%\The Bar of Scrolling\ticker.html` at `1920` x `80`.)*
 
 ---
 
 ## For Developers
 
-### Architecture Overview
-- **Ticker Overlay (`ticker.html`):** Zero-framework, GPU-accelerated Vanilla JS scrolling bar powered by a double-queue (`activeQueue` + `waitingQueue`) engine so mid-stream profile switches, font changes, and message updates transition seamlessly without visual jumps.
-- **Editor & OBS Dock (`index.html`):** Responsive React + Vite control panel styled in OBS-Native Dark—usable both as a compact OBS Custom Browser Dock (`320px–400px`) and as a full two-column browser editor (`>= 900px`).
-- **Zero-Backend Sync:** Live synchronization via `BroadcastChannel('obs-ticker-sync')`, `localStorage`, portable `#cfg=` LZ-compressed URL snapshots, and offline `config.js` fallback.
-
 ### Prerequisites
-- **Node.js** `>= 20.x` (verified: `v24.20.0`)
-- **npm** `>= 10.x` (verified: `12.2.0`)
-- **OBS Studio** `28+` (or Streamlabs Desktop / XSplit) for Browser Source & Custom Browser Dock usage
-
-*(Note: No Python runtime packages are required; see [`requirements.txt`](./requirements.txt).)*
-
-### 1-Click Windows Quick Start
-Double-click **[`start-dev.bat`](./start-dev.bat)** (or run `.\start-dev.bat`). It automatically checks/installs Node.js LTS via `winget`, refreshes your `PATH`, runs `npm install` if needed, and opens the local dev server.
+- **Node.js** `>= 20.x`
+- **npm** `>= 10.x`
 
 ### Development Commands
 ```bash
 # Install dependencies
 npm install
 
-# Start local Vite dev server
-npm run dev
-
 # Run Vitest unit test suite
 npm test
 
-# Build hosted multi-page bundle (dist/)
+# Build Vite bundles (dist/)
 npm run build
 
-# Build standalone offline bundle (dist-offline/)
+# Build standalone single-file ticker & editor (dist-offline/)
 npm run build:offline
-```
 
-### Automated Deployment (GitHub Pages & Releases)
-Pushing to `main` triggers [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml), which runs the full test suite, deploys `dist/` to **GitHub Pages** *(set **Settings -> Pages -> Source** to **GitHub Actions** once)*, and attaches a fresh **`The_Bar_of_Scrolling_Offline.zip`** to **GitHub Releases**.
+# Launch Electron desktop app locally (after npm run build && npm run build:offline)
+npm run electron:start
+
+# Package Windows .exe installer and portable .zip (output: release/)
+npm run dist:win
+```

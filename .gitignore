@@ -4,6 +4,7 @@ node_modules/
 # Build outputs (Hosted & Offline Single-File bundles)
 dist/
 dist-offline/
+release/
 .vite/
 
 # Test & coverage artifacts

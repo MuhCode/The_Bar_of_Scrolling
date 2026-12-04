@@ -1,4 +1,4 @@
-name: CI & Offline Release Build
+name: CI & Windows Desktop Release
 
 on:
   push:
@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test-and-build:
+  test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -31,5 +31,54 @@ jobs:
       - name: Run test suite
         run: npm test
 
-      - name: Build production bundles
-        run: npm run build
+  build-windows:
+    needs: test
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: write
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Windows installer (.exe) and portable (.zip)
+        run: npm run dist:win
+
+      - name: Upload Windows build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: |
+            release/*.exe
+            release/*.zip
+
+      - name: Publish GitHub Release assets
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ("$env:GITHUB_REF".StartsWith("refs/tags/v")) {
+            $tag = $env:GITHUB_REF_NAME
+            $title = "The Bar of Scrolling $tag"
+          } else {
+            $tag = "desktop-latest"
+            $title = "Latest Windows Desktop Build (main)"
+          }
+          $notes = "100% offline Windows desktop app (.exe installer + portable .zip) with 1-click OBS WebSocket auto-add and local file:// ticker sync."
+          $files = Get-ChildItem -Path release -Include *.exe,*.zip -File | ForEach-Object { $_.FullName }
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $files --clobber
+          } else {
+            gh release create $tag $files --title $title --notes $notes
+          }
+        shell: pwsh
