@@ -35,6 +35,7 @@ const BOUNDS = Object.freeze({
   spacingPx: { min: 4, max: 200 },
   outlineWidthPx: { min: 0, max: 8 },
   cadenceEvery: { min: 2, max: 50 },
+  weight: { min: 1, max: 10 },
 });
 
 const RGBA_COLOR_RE =
@@ -85,6 +86,7 @@ export function createDefaultMessage(text = 'New ticker message', fillHex = '#FF
     text,
     enabled: true,
     cadenceEvery: 0,
+    weight: 1,
     fill: createDefaultPaint(cleanHex(fillHex, '#FFFFFF'), '#38BDF8'),
     outline: createDefaultOutline('#000000', '#38BDF8'),
   };
@@ -191,6 +193,13 @@ function validateCadence(rawCadence) {
   return Math.round(clampNumber(rawCadence, BOUNDS.cadenceEvery.min, BOUNDS.cadenceEvery.max, 0));
 }
 
+function validateWeight(rawWeight) {
+  if (typeof rawWeight !== 'number' || !Number.isFinite(rawWeight)) {
+    return 1;
+  }
+  return Math.round(clampNumber(rawWeight, BOUNDS.weight.min, BOUNDS.weight.max, 1));
+}
+
 function validateSingleMessage(rawMsg, index, fallbackFillHex, legacyReadability) {
   const src = isPlainObject(rawMsg) ? rawMsg : {};
   const legacyHex = cleanHex(src.color, fallbackFillHex);
@@ -203,6 +212,7 @@ function validateSingleMessage(rawMsg, index, fallbackFillHex, legacyReadability
     text: typeof src.text === 'string' ? src.text : '',
     enabled: typeof src.enabled === 'boolean' ? src.enabled : true,
     cadenceEvery: validateCadence(src.cadenceEvery),
+    weight: validateWeight(src.weight),
     fill: validatePaint(src.fill, legacyHex, '#38BDF8'),
     outline: validateOutline(src.outline, legacyOutlineEnabled, legacyOutlineHex),
   };

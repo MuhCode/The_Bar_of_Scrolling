@@ -38,7 +38,32 @@ function InspectorHeaderBar({ index, enabled, onToggleEnabled, onBack, onDelete 
   );
 }
 
-function CadenceScheduleSection({ cadenceEvery, onChangeCadence }) {
+function ShuffleWeightControl({ weight, onChangeWeight }) {
+  const safeWeight = Math.max(1, Math.min(10, Math.round(Number(weight) || 1)));
+  return (
+    <div className="field-col" style={{ paddingTop: 8, borderTop: '1px solid var(--border-subtle)' }}>
+      <div className="field-row">
+        <span className="field-label">Shuffle Weight</span>
+        <span className="readout-mono">{safeWeight}x</span>
+      </div>
+      <input
+        type="range"
+        aria-label="Shuffle Weight"
+        className="input-range"
+        min={1}
+        max={10}
+        step={1}
+        value={safeWeight}
+        onChange={(e) => onChangeWeight(Number(e.target.value))}
+      />
+      <span className="field-hint">
+        When Shuffle is enabled, higher weight makes this message appear more often in the mix (e.g. 3x = three times as often).
+      </span>
+    </div>
+  );
+}
+
+function CadenceScheduleSection({ cadenceEvery, weight, onChangeCadence, onChangeWeight }) {
   const isPinned = cadenceEvery >= 2;
   const [draft, setDraft] = useState(() => String(isPinned ? cadenceEvery : 3));
 
@@ -78,6 +103,7 @@ function CadenceScheduleSection({ cadenceEvery, onChangeCadence }) {
             <span className="field-label">messages</span>
           </div>
         )}
+        {!isPinned && <ShuffleWeightControl weight={weight} onChangeWeight={onChangeWeight} />}
       </div>
     </div>
   );
@@ -103,7 +129,12 @@ export function MessageEditorView({
         />
         <RichTextEditor value={message.text} onChange={(text) => onPatchMessage({ text })} onRequestEmotePicker={onRequestEmotePicker} />
       </div>
-      <CadenceScheduleSection cadenceEvery={message.cadenceEvery} onChangeCadence={(cadenceEvery) => onPatchMessage({ cadenceEvery })} />
+      <CadenceScheduleSection
+        cadenceEvery={message.cadenceEvery}
+        weight={message.weight}
+        onChangeCadence={(cadenceEvery) => onPatchMessage({ cadenceEvery })}
+        onChangeWeight={(weight) => onPatchMessage({ weight })}
+      />
       <div className="inspector-section">
         <SectionBanner
           tag="Letter Color"

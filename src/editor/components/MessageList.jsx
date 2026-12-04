@@ -116,6 +116,9 @@ function MessageRowItem({ msg, index, total, isEditingInline, onStartInline, onC
         </span>
       )}
       {msg.cadenceEvery >= 2 && <span className="tag-chip readout-mono">Every {msg.cadenceEvery}</span>}
+      {(!msg.cadenceEvery || msg.cadenceEvery < 2) && msg.weight > 1 && (
+        <span className="tag-chip readout-mono">Weight {msg.weight}x</span>
+      )}
       <MessageRowActions index={index} total={total} onEdit={onEdit} onMove={onMove} onDelete={onDelete} />
     </div>
   );

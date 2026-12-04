@@ -85,6 +85,18 @@ function downloadTextFile(filename, content, mimeType) {
   }
 }
 
+async function saveFileToPc(filename, content, mimeType, setStatus) {
+  const api = typeof window !== 'undefined' ? window?.desktopApi : null;
+  if (api?.saveFileDialog) {
+    const res = await api.saveFileDialog(filename, content);
+    if (!res?.canceled && res?.filePath) {
+      setStatus?.({ kind: 'ok', message: `Saved to ${res.filePath}` });
+    }
+    return;
+  }
+  downloadTextFile(filename, content, mimeType);
+}
+
 function readUploadedFileText(file) {
   if (typeof file.text === 'function') {
     return file.text();
@@ -199,20 +211,22 @@ export function ExportModal({ appState, draftProfile, onImportState, onClose }) 
 
   const handleExportAll = () => {
     const validated = validateAppState(appState);
-    downloadTextFile(
+    saveFileToPc(
       'obs-ticker-profiles.json',
       `${JSON.stringify(validated, null, 2)}\n`,
       'application/json;charset=utf-8',
+      setImportStatus,
     );
   };
 
   const handleExportActive = () => {
     const validated = validateProfile(draftProfile);
     const slug = sanitizeProfileFilename(validated.name);
-    downloadTextFile(
+    saveFileToPc(
       `${slug}.json`,
       `${JSON.stringify(validated, null, 2)}\n`,
       'application/json;charset=utf-8',
+      setImportStatus,
     );
   };
 
@@ -232,10 +246,11 @@ export function ExportModal({ appState, draftProfile, onImportState, onClose }) 
   };
 
   const handleDownloadConfig = () => {
-    downloadTextFile(
+    saveFileToPc(
       'config.js',
       generateConfigJsContent(draftProfile),
       'application/javascript;charset=utf-8',
+      setImportStatus,
     );
   };
 

@@ -1,7 +1,7 @@
-import { existsSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BrowserWindow, app, ipcMain } from 'electron';
+import { BrowserWindow, Menu, app, dialog, ipcMain } from 'electron';
 import {
   ensureProvisioned,
   readLiveConfigFile,
@@ -11,9 +11,12 @@ import {
   writeProfilesFileAtomic,
 } from './desktopStorage.js';
 import { upsertTickerSourceInObs } from './obsConnector.js';
+import { setupAutoUpdater } from './updater.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(__dirname, '..');
+
+let mainWindow = null;
 
 function resolveBundledTickerPath() {
   const candidates = [
@@ -41,6 +44,21 @@ function registerIpcHandlers(paths) {
     return writeConfigJsAtomic(paths.configJsPath, profile);
   });
 
+  ipcMain.handle('desktop:save-file-dialog', async (_event, { defaultName, content }) => {
+    const win = mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
+    const { canceled, filePath } = await dialog.showSaveDialog(win, {
+      defaultPath: defaultName,
+      filters: [
+        { name: 'JSON Files', extensions: ['json'] },
+        { name: 'JavaScript Files', extensions: ['js'] },
+        { name: 'All Files', extensions: ['*'] },
+      ],
+    });
+    if (canceled || !filePath) return { canceled: true };
+    writeFileSync(filePath, content, 'utf8');
+    return { canceled: false, filePath };
+  });
+
   ipcMain.handle('desktop:add-to-obs', (_event, options = {}) => {
     return upsertTickerSourceInObs({
       port: options.port,
@@ -51,16 +69,36 @@ function registerIpcHandlers(paths) {
 }
 
 function createMainWindow() {
+  Menu.setApplicationMenu(null);
+
   const win = new BrowserWindow({
     width: 1440,
     height: 900,
     show: false,
+    backgroundColor: '#18181d',
+    autoHideMenuBar: true,
     title: 'The Bar of Scrolling',
     webPreferences: {
       preload: join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
     },
+  });
+
+  win.setMenuBarVisibility(false);
+
+  win.webContents.on('will-prevent-unload', (event) => {
+    const choice = dialog.showMessageBoxSync(win, {
+      type: 'question',
+      buttons: ['Close Without Saving', 'Cancel'],
+      defaultId: 1,
+      cancelId: 1,
+      title: 'Unsaved Draft Changes',
+      message: 'You have unsaved draft changes. Close anyway?',
+    });
+    if (choice === 0) {
+      event.preventDefault();
+    }
   });
 
   win.maximize();
@@ -72,6 +110,11 @@ function createMainWindow() {
   } else {
     win.loadFile(join(rootDir, 'dist', 'index.html'));
   }
+
+  mainWindow = win;
+  win.on('closed', () => {
+    if (mainWindow === win) mainWindow = null;
+  });
 }
 
 app.setName('The Bar of Scrolling');
@@ -80,6 +123,7 @@ app.whenReady().then(() => {
   const paths = resolveAppDataPaths(app.getPath('userData'));
   ensureProvisioned(paths, resolveBundledTickerPath());
   registerIpcHandlers(paths);
+  setupAutoUpdater({ app, ipcMain, getMainWindow: () => mainWindow });
   createMainWindow();
 });
 

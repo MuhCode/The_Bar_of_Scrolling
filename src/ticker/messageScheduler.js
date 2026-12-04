@@ -1,13 +1,40 @@
+function expandWeightedItems(items) {
+  const expanded = [];
+  for (const item of items) {
+    const count = Math.max(1, Math.min(10, Math.round(Number(item.weight) || 1)));
+    for (let i = 0; i < count; i += 1) {
+      expanded.push(item);
+    }
+  }
+  return expanded;
+}
+
+function reduceAdjacentRepeats(bag, lastPickedId) {
+  if (bag.length <= 1) return bag;
+  if (lastPickedId && bag[0].id === lastPickedId) {
+    const swapIdx = bag.findIndex((item) => item.id !== lastPickedId);
+    if (swapIdx > 0) {
+      [bag[0], bag[swapIdx]] = [bag[swapIdx], bag[0]];
+    }
+  }
+  for (let i = 1; i < bag.length; i += 1) {
+    if (bag[i].id === bag[i - 1].id) {
+      const swapIdx = bag.findIndex((item, idx) => idx > i && item.id !== bag[i].id);
+      if (swapIdx > i) {
+        [bag[i], bag[swapIdx]] = [bag[swapIdx], bag[i]];
+      }
+    }
+  }
+  return bag;
+}
+
 export function createShuffleBag(items, lastPickedId = null, rng = Math.random) {
-  const bag = [...items];
+  const bag = expandWeightedItems(items);
   for (let i = bag.length - 1; i > 0; i -= 1) {
     const j = Math.floor(rng() * (i + 1));
     [bag[i], bag[j]] = [bag[j], bag[i]];
   }
-  if (bag.length > 1 && bag[0].id === lastPickedId) {
-    [bag[0], bag[1]] = [bag[1], bag[0]];
-  }
-  return bag;
+  return reduceAdjacentRepeats(bag, lastPickedId);
 }
 
 export class MessageScheduler {
