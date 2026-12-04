@@ -1,3 +1,4 @@
+import '../shared/fonts.css';
 import './ticker.css';
 import { validateProfile } from '../shared/schema.js';
 import {

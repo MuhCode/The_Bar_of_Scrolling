@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import '../shared/fonts.css';
 import './editor.css';
 import './components.css';
 import './richText.css';

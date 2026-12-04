@@ -1,5 +1,4 @@
 import {
-  copyFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -12,7 +11,6 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import { createOfflineViteConfig } from '../vite.offline.config.js';
-import { generateObsLuaScript } from '../src/shared/obsLuaTemplate.js';
 import { createDefaultProfile } from '../src/shared/schema.js';
 import { generateConfigJsContent } from '../src/shared/storage.js';
 
@@ -72,25 +70,9 @@ async function buildOfflineBundle() {
 
   const tickerHtmlPath = resolve(outDir, 'ticker.html');
   const configJsPath = resolve(outDir, 'config.js');
-  const luaScriptPath = resolve(outDir, 'obs-ticker-setup.lua');
-  const launcherBatPath = resolve(outDir, 'Start-Offline-Live.bat');
-  const launcherPs1Path = resolve(outDir, 'serve-offline.ps1');
+  writeFileSync(configJsPath, generateConfigJsContent(createDefaultProfile('General')), 'utf8');
 
-  const starterConfig = generateConfigJsContent(createDefaultProfile('General'));
-  writeFileSync(configJsPath, starterConfig, 'utf8');
-  writeFileSync(luaScriptPath, generateObsLuaScript(''), 'utf8');
-  copyFileSync(resolve(rootDir, 'scripts/Start-Offline-Live.bat'), launcherBatPath);
-  copyFileSync(resolve(rootDir, 'scripts/serve-offline.ps1'), launcherPs1Path);
-
-  const requiredFiles = [
-    tickerHtmlPath,
-    editorHtmlPath,
-    configJsPath,
-    luaScriptPath,
-    launcherBatPath,
-    launcherPs1Path,
-  ];
-  for (const filePath of requiredFiles) {
+  for (const filePath of [tickerHtmlPath, editorHtmlPath, configJsPath]) {
     if (!existsSync(filePath)) {
       throw new Error(`Missing expected offline artifact: ${filePath}`);
     }
@@ -106,12 +88,9 @@ async function buildOfflineBundle() {
   assertSelfContainedHtml(editorHtmlPath);
 
   console.log('[build-offline] Verified offline bundle artifacts:');
-  console.log(`  - dist-offline/ticker.html            (${formatKb(tickerHtmlPath)})`);
-  console.log(`  - dist-offline/editor.html            (${formatKb(editorHtmlPath)})`);
-  console.log(`  - dist-offline/config.js              (${formatKb(configJsPath)})`);
-  console.log(`  - dist-offline/obs-ticker-setup.lua   (${formatKb(luaScriptPath)})`);
-  console.log(`  - dist-offline/Start-Offline-Live.bat (${formatKb(launcherBatPath)})`);
-  console.log(`  - dist-offline/serve-offline.ps1      (${formatKb(launcherPs1Path)})`);
+  console.log(`  - dist-offline/ticker.html (${formatKb(tickerHtmlPath)})`);
+  console.log(`  - dist-offline/editor.html (${formatKb(editorHtmlPath)})`);
+  console.log(`  - dist-offline/config.js   (${formatKb(configJsPath)})`);
 }
 
 buildOfflineBundle().catch((err) => {
