@@ -10,6 +10,7 @@ import {
   writeConfigJsAtomic,
   writeProfilesFileAtomic,
 } from './desktopStorage.js';
+import { upsertTickerSourceInObs } from './obsConnector.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(__dirname, '..');
@@ -38,6 +39,14 @@ function registerIpcHandlers(paths) {
 
   ipcMain.handle('desktop:push-live', (_event, profile) => {
     return writeConfigJsAtomic(paths.configJsPath, profile);
+  });
+
+  ipcMain.handle('desktop:add-to-obs', (_event, options = {}) => {
+    return upsertTickerSourceInObs({
+      port: options.port,
+      password: options.password,
+      tickerHtmlPath: paths.tickerHtmlPath,
+    });
   });
 }
 

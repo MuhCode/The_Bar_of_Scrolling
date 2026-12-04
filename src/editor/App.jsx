@@ -1,23 +1,30 @@
 import { useEffect, useState } from 'react';
-import { Radio, Save } from 'lucide-react';
+import { Radio, Save, Tv } from 'lucide-react';
 import { EmotePicker } from './components/EmotePicker.jsx';
 import { ExportModal } from './components/ExportModal.jsx';
 import { MessageEditorView } from './components/MessageEditorView.jsx';
 import { MessageList } from './components/MessageList.jsx';
 import { MessageSampleBox } from './components/MessageSampleBox.jsx';
+import { ObsConnectModal } from './components/ObsConnectModal.jsx';
 import { PreviewBar } from './components/PreviewBar.jsx';
 import { ProfileBar } from './components/ProfileBar.jsx';
 import { StylePanel } from './components/StylePanel.jsx';
 import { useProfileManager } from './hooks/useProfileManager.js';
 
-function ObsSetupHintCard({ onOpenExport }) {
+function ObsSetupHintCard({ onOpenObs, onOpenExport }) {
   return (
     <aside className="setup-hint-card">
       <div className="field-row">
         <strong style={{ color: 'var(--text-primary)' }}>OBS Local Overlay</strong>
-        <button type="button" className="btn btn-sm" onClick={onOpenExport}>Backup &amp; Export</button>
+        <div className="field-row-tight">
+          <button type="button" className="btn btn-sm btn-primary" onClick={onOpenObs}>
+            <Tv size={14} />
+            <span>Add to OBS</span>
+          </button>
+          <button type="button" className="btn btn-sm" onClick={onOpenExport}>Backup &amp; Export</button>
+        </div>
       </div>
-      <div>1. Add a local <strong>Browser Source</strong> (<span className="readout-mono">1920 x 80</span>) pointing to your local <code className="readout-mono">ticker.html</code>.</div>
+      <div>1. Click <strong>Add to OBS</strong> to auto-create the <span className="readout-mono">1920 x 80</span> local Browser Source in your current scene.</div>
       <div>2. Click <strong>Push Live</strong> below to update your stream overlay without refreshing OBS.</div>
     </aside>
   );
@@ -80,6 +87,7 @@ export function App({
   const [selectedMsgId, setSelectedMsgId] = useState(null);
   const [emoteCb, setEmoteCb] = useState(null);
   const [isExportOpen, setIsExportOpen] = useState(false);
+  const [isObsOpen, setIsObsOpen] = useState(false);
 
   useEffect(() => { setSelectedMsgId(null); }, [mgr.draftProfile.id]);
 
@@ -106,7 +114,7 @@ export function App({
         <div className="editor-preview-col">
           <PreviewBar draftProfile={mgr.draftProfile} />
           {activeMsg && <MessageSampleBox draftProfile={mgr.draftProfile} message={activeMsg} index={activeIdx} />}
-          <ObsSetupHintCard onOpenExport={() => setIsExportOpen(true)} />
+          <ObsSetupHintCard onOpenObs={() => setIsObsOpen(true)} onOpenExport={() => setIsExportOpen(true)} />
         </div>
       </main>
       <ActionFooter
@@ -118,6 +126,7 @@ export function App({
       />
       {emoteCb && renderEmotePicker?.({ onSelect: (t) => { emoteCb(t); setEmoteCb(null); }, onClose: () => setEmoteCb(null) })}
       {isExportOpen && renderExportModal?.({ appState: mgr.appState, draftProfile: mgr.draftProfile, onImportState: mgr.replaceAppState, onClose: () => setIsExportOpen(false) })}
+      {isObsOpen && <ObsConnectModal onClose={() => setIsObsOpen(false)} />}
     </div>
   );
 }
