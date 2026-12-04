@@ -15,11 +15,10 @@ Tired of OBS cutting off your scrolling text when it gets too long? **The Bar of
 
 ## Installation (Windows)
 
-Download the latest release from **GitHub Releases**:
-- **`.exe` Installer:** Run the setup wizard to install to Windows with Start Menu / Desktop shortcuts.
-- **Portable `.zip`:** Unzip anywhere and launch `The Bar of Scrolling.exe` directly with no installation step.
+1. Download **`The Bar of Scrolling Setup 1.0.0.exe`** from **GitHub Releases**.
+2. Double-click the `.exe`—it installs automatically with Desktop & Start Menu shortcuts and launches the app right away (no admin prompt required).
 
-Both builds store your profiles and OBS overlay files safely in `%APPDATA%\The Bar of Scrolling\`.
+Your profiles and OBS overlay files are stored safely in `%APPDATA%\The Bar of Scrolling\`.
 
 ---
 
@@ -56,6 +55,6 @@ npm run build:offline
 # Launch Electron desktop app locally (after npm run build && npm run build:offline)
 npm run electron:start
 
-# Package Windows .exe installer and portable .zip (output: release/)
+# Package Windows 1-click .exe installer (output: release/)
 npm run dist:win
 ```
