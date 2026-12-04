@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { ArrowDown, ArrowUp, GripVertical, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, GripVertical, Lock, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { parseMessageTokens } from '../../shared/parser.js';
 import { createDefaultMessage } from '../../shared/schema.js';
 import { stripMarkupToPlainText } from '../richTextModel.js';
 import { Accordion } from './Accordion.jsx';
@@ -10,6 +11,10 @@ function reorderMessages(list, fromIdx, toIdx) {
   const [moved] = copy.splice(fromIdx, 1);
   copy.splice(toIdx, 0, moved);
   return copy;
+}
+
+function hasRichMarkup(text) {
+  return parseMessageTokens(text).some((token) => token.type !== 'text');
 }
 
 function buildSwatchBackground(fill) {
@@ -49,8 +54,43 @@ function MessageRowActions({ index, total, onEdit, onMove, onDelete }) {
   );
 }
 
-function MessageRowItem({ msg, index, total, onPatch, onEdit, onMove, onDelete, onDragStart, onDropAt }) {
+function InlineMessageTextInput({ initialText, index, onCommit, onCancel }) {
+  const [draft, setDraft] = useState(initialText);
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  }, []);
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      onCommit(draft);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      onCancel();
+    }
+  };
+
+  return (
+    <input
+      ref={inputRef}
+      type="text"
+      aria-label={`Inline edit message ${index + 1}`}
+      className="msg-row-inline-input"
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => onCommit(draft)}
+      onKeyDown={handleKeyDown}
+    />
+  );
+}
+
+function MessageRowItem({ msg, index, total, isEditingInline, onStartInline, onCommitInline, onCancelInline, onPatch, onEdit, onMove, onDelete, onDragStart, onDropAt }) {
   const swatchStyle = { width: 12, height: 12, borderRadius: 4, flexShrink: 0, background: buildSwatchBackground(msg.fill), border: '1px solid var(--border-strong)' };
+  const isRich = hasRichMarkup(msg.text);
+
   return (
     <div className={`msg-row ${msg.enabled ? '' : 'is-disabled'}`} onDragOver={(e) => e.preventDefault()} onDrop={() => onDropAt(index)}>
       <span draggable onDragStart={() => onDragStart(index)} title="Drag to reorder" style={{ cursor: 'grab', display: 'inline-flex', color: 'var(--text-muted)' }}>
@@ -58,9 +98,23 @@ function MessageRowItem({ msg, index, total, onPatch, onEdit, onMove, onDelete, 
       </span>
       <input type="checkbox" aria-label={`Enable message ${index + 1}`} checked={msg.enabled} onChange={(e) => onPatch({ enabled: e.target.checked })} />
       <span title={`Color style: ${msg.fill?.mode || 'solid'}`} style={swatchStyle} />
-      <button type="button" className="msg-row-preview" onClick={onEdit}>
-        {stripMarkupToPlainText(msg.text).trim() || '(Empty message)'}
-      </button>
+      {isEditingInline ? (
+        <InlineMessageTextInput initialText={msg.text} index={index} onCommit={onCommitInline} onCancel={onCancelInline} />
+      ) : (
+        <button
+          type="button"
+          className="msg-row-preview"
+          title={isRich ? 'Contains formatting or emotes — click Edit to modify' : 'Click to edit text inline'}
+          onClick={isRich ? onEdit : onStartInline}
+        >
+          {stripMarkupToPlainText(msg.text).trim() || '(Empty message)'}
+        </button>
+      )}
+      {isRich && (
+        <span className="tag-chip msg-row-rich-badge" title="Formatted message — use Edit button to change styles or emotes">
+          <Lock size={11} /> Formatted
+        </span>
+      )}
       {msg.cadenceEvery >= 2 && <span className="tag-chip readout-mono">Every {msg.cadenceEvery}</span>}
       <MessageRowActions index={index} total={total} onEdit={onEdit} onMove={onMove} onDelete={onDelete} />
     </div>
@@ -69,17 +123,41 @@ function MessageRowItem({ msg, index, total, onPatch, onEdit, onMove, onDelete, 
 
 export function MessageList({ messages, randomizeMessages, defaultColor, onToggleRandomize, onChangeMessages, onSelectMessage }) {
   const [dragIdx, setDragIdx] = useState(null);
+  const [inlineEditId, setInlineEditId] = useState(null);
   const enabledCount = messages.filter((m) => m.enabled).length;
   const patchMsg = (id, patch) => onChangeMessages(messages.map((m) => (m.id === id ? { ...m, ...patch } : m)));
   const handleDrop = (to) => { if (dragIdx !== null) { onChangeMessages(reorderMessages(messages, dragIdx, to)); setDragIdx(null); } };
-  const handleAdd = () => { const fresh = createDefaultMessage('New ticker message', defaultColor); onChangeMessages([...messages, fresh]); onSelectMessage(fresh.id); };
+
+  const handleAdd = () => {
+    const fresh = createDefaultMessage('New ticker message', defaultColor);
+    onChangeMessages([...messages, fresh]);
+    setInlineEditId(fresh.id);
+  };
 
   return (
     <Accordion title="Messages" defaultOpen={true} badge={`${enabledCount} active`}>
       <PlaybackModeHeader randomize={randomizeMessages} onToggleRandomize={onToggleRandomize} />
       <div className="field-group">
         {messages.map((msg, idx) => (
-          <MessageRowItem key={msg.id} msg={msg} index={idx} total={messages.length} onPatch={(p) => patchMsg(msg.id, p)} onEdit={() => onSelectMessage(msg.id)} onMove={(to) => onChangeMessages(reorderMessages(messages, idx, to))} onDelete={() => onChangeMessages(messages.filter((m) => m.id !== msg.id))} onDragStart={setDragIdx} onDropAt={handleDrop} />
+          <MessageRowItem
+            key={msg.id}
+            msg={msg}
+            index={idx}
+            total={messages.length}
+            isEditingInline={inlineEditId === msg.id}
+            onStartInline={() => setInlineEditId(msg.id)}
+            onCommitInline={(nextText) => {
+              patchMsg(msg.id, { text: nextText });
+              setInlineEditId(null);
+            }}
+            onCancelInline={() => setInlineEditId(null)}
+            onPatch={(p) => patchMsg(msg.id, p)}
+            onEdit={() => onSelectMessage(msg.id)}
+            onMove={(to) => onChangeMessages(reorderMessages(messages, idx, to))}
+            onDelete={() => onChangeMessages(messages.filter((m) => m.id !== msg.id))}
+            onDragStart={setDragIdx}
+            onDropAt={handleDrop}
+          />
         ))}
       </div>
       <button type="button" className="btn" style={{ width: '100%' }} onClick={handleAdd}><Plus size={16} /> Add New Message</button>

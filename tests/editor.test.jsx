@@ -149,4 +149,34 @@ describe('Editor UI, Drill-Down Message Editor & Preview Scaling', () => {
     const editorBox = screen.getByLabelText('Message Text');
     expect(editorBox.querySelector('img.rte-emote')?.getAttribute('alt')).toBe('catJAM');
   });
+
+  it('adds new message inline without leaving base list, edits plain text inline, and supports Save Draft vs Push Live', () => {
+    render(<App />);
+
+    // Add New Message stays on base list and auto-focuses inline input
+    fireEvent.click(screen.getByRole('button', { name: /Add New Message/i }));
+    expect(screen.queryByLabelText('Single Message Editor')).toBeNull();
+    const newInline = screen.getByLabelText('Inline edit message 3');
+    expect(document.activeElement).toBe(newInline);
+
+    fireEvent.change(newInline, { target: { value: 'Inline stream update!' } });
+    fireEvent.keyDown(newInline, { key: 'Enter' });
+    expect(screen.getByText('Inline stream update!')).not.toBeNull();
+
+    // Save Draft persists locally without pushing live
+    const saveBtn = screen.getByRole('button', { name: /Save Draft/i });
+    expect(saveBtn.disabled).toBe(false);
+    fireEvent.click(saveBtn);
+    expect(screen.getByText('Draft Saved')).not.toBeNull();
+    expect(screen.getByText('UNPUSHED')).not.toBeNull();
+
+    // Rich-formatted message shows Formatted badge and directs to Edit instead of inline input
+    fireEvent.click(screen.getAllByRole('button', { name: /Edit/i })[0]);
+    const editorBox = screen.getByLabelText('Message Text');
+    editorBox.textContent = '**Bold** message';
+    fireEvent.input(editorBox);
+    fireEvent.click(screen.getByRole('button', { name: /Back to Messages/i }));
+
+    expect(screen.getAllByText('Formatted').length).toBeGreaterThanOrEqual(1);
+  });
 });

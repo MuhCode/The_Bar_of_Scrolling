@@ -296,6 +296,31 @@
   outline: 2px solid var(--accent);
 }
 
+.msg-row-inline-input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  background: var(--bg-panel);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.msg-row-inline-input:focus {
+  outline: none;
+}
+
+.msg-row-rich-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 500;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
 .tag-chip {
   display: inline-block;
   padding: 4px 8px;

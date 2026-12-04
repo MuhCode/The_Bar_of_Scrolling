@@ -87,10 +87,10 @@ textarea {
 @media (min-width: 900px) {
   .editor-workspace {
     display: grid;
-    grid-template-columns: 448px minmax(0, 1fr);
+    grid-template-columns: minmax(620px, 1.35fr) minmax(380px, 1fr);
     align-items: start;
     gap: 24px;
-    max-width: 1440px;
+    max-width: 1680px;
     width: 100%;
     margin: 0 auto;
     padding: 24px;

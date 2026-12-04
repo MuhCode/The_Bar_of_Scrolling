@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Radio } from 'lucide-react';
+import { Radio, Save } from 'lucide-react';
 import { EmotePicker } from './components/EmotePicker.jsx';
 import { ExportModal } from './components/ExportModal.jsx';
 import { MessageEditorView } from './components/MessageEditorView.jsx';
@@ -23,19 +23,29 @@ function ObsSetupHintCard({ onOpenExport }) {
   );
 }
 
-function ActionFooter({ isDirty, toastText, onPushLive }) {
+function ActionFooter({ isDirty, hasUnsavedChanges, toastText, onSaveDraft, onPushLive }) {
   return (
     <footer className="action-footer">
       <div className="field-row-tight">
         <span className="footer-status">
-          {isDirty ? 'Draft modified — push when ready' : 'Stream overlay is up to date'}
+          {hasUnsavedChanges
+            ? 'Unsaved draft changes'
+            : isDirty
+              ? 'Draft saved — push when ready'
+              : 'Stream overlay is up to date'}
         </span>
         {toastText && <span className="toast-badge">{toastText}</span>}
       </div>
-      <button type="button" className="btn btn-primary" onClick={onPushLive}>
-        <Radio size={16} />
-        <span>{isDirty ? 'Push Live • Unsaved' : 'Push Live'}</span>
-      </button>
+      <div className="field-row-tight">
+        <button type="button" className="btn" disabled={!hasUnsavedChanges} onClick={onSaveDraft}>
+          <Save size={16} />
+          <span>{hasUnsavedChanges ? 'Save Draft' : 'Saved'}</span>
+        </button>
+        <button type="button" className="btn btn-primary" onClick={onPushLive}>
+          <Radio size={16} />
+          <span>{isDirty ? 'Push Live • Unpushed' : 'Push Live'}</span>
+        </button>
+      </div>
     </footer>
   );
 }
@@ -73,6 +83,16 @@ export function App({
 
   useEffect(() => { setSelectedMsgId(null); }, [mgr.draftProfile.id]);
 
+  useEffect(() => {
+    if (!mgr.hasUnsavedChanges) return undefined;
+    const handleBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [mgr.hasUnsavedChanges]);
+
   const activeIdx = mgr.draftProfile.messages.findIndex((m) => m.id === selectedMsgId);
   const activeMsg = activeIdx >= 0 ? mgr.draftProfile.messages[activeIdx] : null;
 
@@ -89,7 +109,13 @@ export function App({
           <ObsSetupHintCard onOpenExport={() => setIsExportOpen(true)} />
         </div>
       </main>
-      <ActionFooter isDirty={mgr.isDirty} toastText={mgr.toastText} onPushLive={mgr.handlePushLive} />
+      <ActionFooter
+        isDirty={mgr.isDirty}
+        hasUnsavedChanges={mgr.hasUnsavedChanges}
+        toastText={mgr.toastText}
+        onSaveDraft={mgr.handleSaveDraft}
+        onPushLive={mgr.handlePushLive}
+      />
       {emoteCb && renderEmotePicker?.({ onSelect: (t) => { emoteCb(t); setEmoteCb(null); }, onClose: () => setEmoteCb(null) })}
       {isExportOpen && renderExportModal?.({ appState: mgr.appState, draftProfile: mgr.draftProfile, onImportState: mgr.replaceAppState, onClose: () => setIsExportOpen(false) })}
     </div>

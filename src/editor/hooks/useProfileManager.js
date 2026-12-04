@@ -119,6 +119,8 @@ export function useProfileManager() {
 
   const postPush = useBroadcastSync(lastPushed);
   const isDirty = !areProfilesEqual(draftProfile, lastPushed);
+  const savedMatch = appState.profiles.find((p) => p.id === draftProfile.id);
+  const hasUnsavedChanges = !savedMatch || !areProfilesEqual(draftProfile, savedMatch);
   const applyTransition = useCallback((nextState, nextDraft) => {
     setAppState(nextState); setDraftProfile(nextDraft); saveAppState(nextState);
   }, []);
@@ -128,6 +130,12 @@ export function useProfileManager() {
     const timer = setTimeout(() => setToastText(''), TOAST_DURATION_MS);
     return () => clearTimeout(timer);
   }, [toastText]);
+
+  const handleSaveDraft = useCallback(() => {
+    const validated = validateProfile(draftProfile);
+    applyTransition(upsertProfileInState(appState, validated), validated);
+    setToastText('Draft Saved');
+  }, [applyTransition, appState, draftProfile]);
 
   const pushTargetLive = useCallback((target, baseState) => {
     const stamped = validateProfile({ ...target, updatedAt: Date.now() });
@@ -141,6 +149,6 @@ export function useProfileManager() {
 
   return {
     appState, draftProfile, setDraftProfile, liveProfileId: lastPushed.id,
-    isDirty, toastText, handlePushLive, ...crud, ...nav,
+    isDirty, hasUnsavedChanges, toastText, handleSaveDraft, handlePushLive, ...crud, ...nav,
   };
 }
