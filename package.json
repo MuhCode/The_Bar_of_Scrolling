@@ -4,10 +4,12 @@
   "private": true,
   "description": "Zero-backend scrolling ticker overlay and OBS dock editor",
   "type": "module",
+  "main": "electron/main.js",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "build:offline": "node scripts/build-offline.js",
+    "electron:start": "electron .",
     "preview": "vite preview",
     "test": "vitest run"
   },
@@ -32,6 +34,7 @@
   "devDependencies": {
     "@testing-library/react": "^16.3.3",
     "@vitejs/plugin-react": "^6.3.0",
+    "electron": "^45.6.1",
     "jsdom": "^31.0.1",
     "vite": "^8.4.1",
     "vite-plugin-singlefile": "^2.3.4",
