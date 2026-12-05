@@ -16,7 +16,6 @@
 |  - Save Draft -> profiles.json    |                                              |  - config.js (live payload)      |
 |  - Push Live -> config.js         |                                              |  - obs-settings.json (WS config) |
 |  - OBS WebSocket v5 Auto-Add      |                                              +----------------------------------+
-|  - electron-updater (GitHub)      |                                                             | file:// Local File
 +-----------------------------------+                                                             v
                   |                                                                +----------------------------------+
                   +=========================> OBS Studio WebSocket v5 ===========> |  OBS Browser Source (1920x80)    |
@@ -78,7 +77,6 @@
   - `desktop:save-file-dialog` -> Native Windows Save As dialog for `.json` / `.js` exports.
   - `desktop:get-obs-config` -> Merges saved `obs-settings.json` with auto-detected OBS WebSocket config.
   - `desktop:add-to-obs` -> Calls `upsertScrollBarSourceInObs` and persists settings on success.
-  - `desktop:check-updates`, `desktop:download-update`, `desktop:install-update` -> Handled by `electron/updater.js`.
 
 ### `electron/preload.cjs`
 - Exposes `window.desktopApi` via `contextBridge.exposeInMainWorld`.
@@ -95,9 +93,6 @@
 - **`detectObsWebSocketConfig(appDataRoot)`**: Reads `%APPDATA%\obs-studio\plugin_config\obs-websocket\config.json`.
 - **`buildObsBrowserSourceSettings(scrollbarHtmlPath)`**: Builds OBS `browser_source` settings (`is_local_file: true`, `1920x80`).
 - **`upsertScrollBarSourceInObs({ port, password, scrollbarHtmlPath, obsClient })`**: Connects via `obs-websocket-js`, creates or updates the `The Bar of Scrolling` source in the active program scene, and disconnects cleanly.
-
-### `electron/updater.js`
-- **`setupAutoUpdater({ app, ipcMain, getMainWindow })`**: Configures `electron-updater` (`autoDownload: false`, `autoInstallOnAppQuit: true`), suppresses background startup `404`/offline errors, and formats manual update check results.
 
 ---
 
@@ -123,7 +118,7 @@
 - **`src/editor/richTextModel.js`** & **`richTextCommands.js`**: Visual `contentEditable` <-> markup AST conversion (`stripMarkupToPlainText`, serialization, selection formatting).
 - **`src/editor/colorMath.js`**: HSV/RGB/Hex math for the inline color drawer.
 - **Components (`src/editor/components/`):**
-  - `App.jsx` — Root layout, `ObsSetupHintCard`, `UpdateStatusRow`, `ActionFooter` (**Save Draft** + **Push Live**).
+  - `App.jsx` — Root layout, `ObsSetupHintCard`, `ActionFooter` (**Save Draft** + **Push Live**).
   - `ProfileBar.jsx` — Profile switcher, CRUD actions, `LIVE` / `UNPUSHED` status pill.
   - `MessageList.jsx` — Base message list with drag/arrow reorder, **Add New Message** (stays on list + auto-focuses inline input), inline plain-text editing, `Formatted` lock badge, `Every N` / `Weight Nx` badges, and **Edit** button.
   - `MessageEditorView.jsx` — Drill-down editor for rich text, Repeat Timing, Shuffle Weight (`1x–10x`), Letter Color, and Letter Outline.

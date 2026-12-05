@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ImagePlus } from 'lucide-react';
 import { CURATED_GOOGLE_FONTS } from '../../shared/schema.js';
 import { Accordion } from './Accordion.jsx';
 import { ColorFieldButton } from './ColorPicker.jsx';
@@ -148,12 +149,25 @@ function GlobalReadabilitySection({ readability, onUpdateReadability }) {
   );
 }
 
-function SeparatorPlaybackSection({ separator, speedPxPerSec, direction, onUpdateSeparator, onUpdateRoot }) {
+function SeparatorPlaybackSection({ separator, speedPxPerSec, direction, onUpdateSeparator, onUpdateRoot, onRequestEmotePicker }) {
   return (
     <Accordion title="Divider Icon & Scroll Speed" defaultOpen={false}>
       <div className="field-col">
         <span className="field-label">Divider Icon Between Messages</span>
-        <input type="text" aria-label="Separator Symbol" className="input-text" value={separator.text} placeholder="Symbol between messages" onChange={(e) => onUpdateSeparator({ text: e.target.value })} />
+        <div className="field-row-tight" style={{ width: '100%' }}>
+          <input type="text" aria-label="Separator Symbol" className="input-text" value={separator.text} placeholder="Symbol, [emote:...], or image URL" onChange={(e) => onUpdateSeparator({ text: e.target.value })} />
+          {onRequestEmotePicker && (
+            <button
+              type="button"
+              className="btn btn-sm"
+              title="Use an image or emote as the divider"
+              onClick={() => onRequestEmotePicker((tag) => onUpdateSeparator({ text: tag }))}
+            >
+              <ImagePlus size={14} />
+              <span>Image</span>
+            </button>
+          )}
+        </div>
         <div className="preset-row">
           {SEPARATOR_PRESETS.map((sym) => (
             <button key={sym} type="button" className={`btn btn-sm ${separator.text === sym ? 'btn-active-tab' : ''}`} onClick={() => onUpdateSeparator({ text: sym })}>
@@ -180,7 +194,7 @@ function SeparatorPlaybackSection({ separator, speedPxPerSec, direction, onUpdat
   );
 }
 
-export function StylePanel({ draftProfile, onChangeProfile }) {
+export function StylePanel({ draftProfile, onChangeProfile, onRequestEmotePicker = null }) {
   const updateSection = (key, patch) =>
     onChangeProfile({ ...draftProfile, [key]: { ...draftProfile[key], ...patch } });
 
@@ -196,6 +210,7 @@ export function StylePanel({ draftProfile, onChangeProfile }) {
         direction={draftProfile.direction}
         onUpdateSeparator={(p) => updateSection('separator', p)}
         onUpdateRoot={(p) => onChangeProfile({ ...draftProfile, ...p })}
+        onRequestEmotePicker={onRequestEmotePicker}
       />
     </>
   );

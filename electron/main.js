@@ -13,7 +13,6 @@ import {
   writeProfilesFileAtomic,
 } from './desktopStorage.js';
 import { detectObsWebSocketConfig, upsertScrollBarSourceInObs } from './obsConnector.js';
-import { setupAutoUpdater } from './updater.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(__dirname, '..');
@@ -143,7 +142,6 @@ app.whenReady().then(() => {
   const paths = resolveAppDataPaths(app.getPath('userData'));
   ensureProvisioned(paths, resolveBundledScrollbarPath());
   registerIpcHandlers(paths);
-  setupAutoUpdater({ app, ipcMain, getMainWindow: () => mainWindow });
   createMainWindow();
 });
 

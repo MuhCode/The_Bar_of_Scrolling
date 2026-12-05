@@ -6,6 +6,7 @@ import {
   renderTokensToFragment,
   sanitizeEmoteAlt,
 } from '../src/shared/parser.js';
+import { createSeparatorNode } from '../src/ticker/tickerStyles.js';
 
 describe('isSafeHttpUrl & isSafeEmoteSource', () => {
   it('accepts http and https URLs and rejects unsafe or malformed protocols', () => {
@@ -124,5 +125,29 @@ describe('renderTokensToFragment', () => {
     img.onerror();
     expect(container.querySelector('img.ticker-emote')).toBeNull();
     expect(container.querySelector('.ticker-emote-fallback')?.textContent).toBe('KEKW');
+  });
+
+  it('renders [emote:...] tags and direct image URLs inside separator dividers', () => {
+    const emoteSep = createSeparatorNode(document, {
+      text: '[emote:star|data:image/png;base64,iVBORw0KGgo=]',
+      color: '#FFFFFF',
+      spacingPx: 24,
+    });
+    expect(emoteSep.querySelector('img.ticker-emote')?.getAttribute('alt')).toBe('star');
+
+    const urlSep = createSeparatorNode(document, {
+      text: 'https://example.com/divider.webp',
+      color: '#FFFFFF',
+      spacingPx: 24,
+    });
+    expect(urlSep.querySelector('img.ticker-emote')?.getAttribute('src')).toBe('https://example.com/divider.webp');
+
+    const textSep = createSeparatorNode(document, {
+      text: '•',
+      color: '#FFFFFF',
+      spacingPx: 24,
+    });
+    expect(textSep.textContent).toBe('•');
+    expect(textSep.querySelector('img')).toBeNull();
   });
 });

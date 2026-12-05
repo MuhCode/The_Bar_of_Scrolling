@@ -1,3 +1,4 @@
+import { isSafeEmoteSource, parseMessageTokens, renderTokensToFragment } from '../shared/parser.js';
 import { syncBarBorderElement } from './paintCss.js';
 
 export function hexToRgba(hex, opacity) {
@@ -71,8 +72,16 @@ export function setItemTransform(el, x) {
 export function createSeparatorNode(doc, separator) {
   const sep = doc.createElement('span');
   sep.className = 'ticker-separator';
-  sep.textContent = separator.text;
   sep.style.color = separator.color;
   sep.style.margin = `0 ${separator.spacingPx}px`;
+
+  const rawText = typeof separator.text === 'string' ? separator.text : '';
+  const trimmed = rawText.trim();
+  const normalized =
+    isSafeEmoteSource(trimmed) && !trimmed.startsWith('[emote:')
+      ? `[emote:divider|${trimmed}]`
+      : rawText;
+
+  sep.appendChild(renderTokensToFragment(parseMessageTokens(normalized), doc));
   return sep;
 }

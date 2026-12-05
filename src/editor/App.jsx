@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, Radio, RefreshCw, Save, Tv } from 'lucide-react';
+import { Radio, Save, Tv } from 'lucide-react';
 import { EmotePicker } from './components/EmotePicker.jsx';
 import { ExportModal } from './components/ExportModal.jsx';
 import { MessageEditorView } from './components/MessageEditorView.jsx';
@@ -11,66 +11,7 @@ import { ProfileBar } from './components/ProfileBar.jsx';
 import { StylePanel } from './components/StylePanel.jsx';
 import { useProfileManager } from './hooks/useProfileManager.js';
 
-function useDesktopUpdater() {
-  const [updateInfo, setUpdateInfo] = useState({ state: 'idle' });
-
-  useEffect(() => {
-    const api = typeof window !== 'undefined' ? window?.desktopApi : null;
-    if (!api?.onUpdateStatus) return undefined;
-    return api.onUpdateStatus((payload) => {
-      if (payload?.state) setUpdateInfo(payload);
-    });
-  }, []);
-
-  const check = async () => {
-    const res = await window?.desktopApi?.checkForUpdates?.();
-    if (res && !res.ok && res.reason) {
-      setUpdateInfo({ state: 'error', message: res.reason });
-    }
-  };
-
-  return {
-    updateInfo,
-    hasDesktopUpdater: Boolean(typeof window !== 'undefined' && window?.desktopApi?.checkForUpdates),
-    check,
-    download: () => window?.desktopApi?.downloadUpdate?.(),
-    install: () => window?.desktopApi?.installUpdate?.(),
-  };
-}
-
-function UpdateStatusRow({ updater }) {
-  if (!updater.hasDesktopUpdater) return null;
-  const { state, version, percent, message } = updater.updateInfo;
-
-  return (
-    <div className="field-row" style={{ paddingTop: 8, borderTop: '1px solid var(--border-subtle)' }}>
-      <span className="field-hint">
-        {state === 'checking' && 'Checking for updates...'}
-        {state === 'not-available' && 'You are on the latest version.'}
-        {state === 'available' && `Update v${version} is available (user data is preserved).`}
-        {state === 'downloading' && `Downloading update... ${percent || 0}%`}
-        {state === 'downloaded' && `Update v${version} ready to install.`}
-        {state === 'error' && (message || 'Update check unavailable offline.')}
-        {state === 'idle' && 'App updates preserve your profiles & OBS setup.'}
-      </span>
-      {state === 'available' ? (
-        <button type="button" className="btn btn-sm btn-primary" onClick={updater.download}>
-          <Download size={14} /><span>Download Update</span>
-        </button>
-      ) : state === 'downloaded' ? (
-        <button type="button" className="btn btn-sm btn-primary" onClick={updater.install}>
-          <RefreshCw size={14} /><span>Restart &amp; Update</span>
-        </button>
-      ) : (
-        <button type="button" className="btn btn-sm" disabled={state === 'checking' || state === 'downloading'} onClick={updater.check}>
-          <RefreshCw size={14} /><span>Check Updates</span>
-        </button>
-      )}
-    </div>
-  );
-}
-
-function ObsSetupHintCard({ updater, onOpenObs, onOpenExport }) {
+function ObsSetupHintCard({ onOpenObs, onOpenExport }) {
   return (
     <aside className="setup-hint-card">
       <div className="field-row">
@@ -85,7 +26,6 @@ function ObsSetupHintCard({ updater, onOpenObs, onOpenExport }) {
       </div>
       <div>1. Click <strong>Add to OBS</strong> to auto-create the <span className="readout-mono">1920 x 80</span> local Browser Source in your current scene.</div>
       <div>2. Click <strong>Push Live</strong> below to update your stream overlay without refreshing OBS.</div>
-      <UpdateStatusRow updater={updater} />
     </aside>
   );
 }
@@ -131,7 +71,7 @@ function LeftControlsColumn({ draftProfile, activeMsg, activeIdx, onSelectMsg, o
   return (
     <>
       <MessageList messages={messages} randomizeMessages={draftProfile.randomizeMessages} defaultColor={draftProfile.font.defaultColor} onToggleRandomize={(randomizeMessages) => onChangeProfile({ ...draftProfile, randomizeMessages })} onChangeMessages={(next) => onChangeProfile({ ...draftProfile, messages: next })} onSelectMessage={onSelectMsg} />
-      <StylePanel draftProfile={draftProfile} onChangeProfile={onChangeProfile} />
+      <StylePanel draftProfile={draftProfile} onChangeProfile={onChangeProfile} onRequestEmotePicker={onOpenEmote} />
     </>
   );
 }
@@ -144,7 +84,6 @@ export function App({
   renderExportModal = defaultExportModal,
 }) {
   const mgr = useProfileManager();
-  const updater = useDesktopUpdater();
   const [selectedMsgId, setSelectedMsgId] = useState(null);
   const [emoteCb, setEmoteCb] = useState(null);
   const [isExportOpen, setIsExportOpen] = useState(false);
@@ -175,7 +114,7 @@ export function App({
         <div className="editor-preview-col">
           <PreviewBar draftProfile={mgr.draftProfile} />
           {activeMsg && <MessageSampleBox draftProfile={mgr.draftProfile} message={activeMsg} index={activeIdx} />}
-          <ObsSetupHintCard updater={updater} onOpenObs={() => setIsObsOpen(true)} onOpenExport={() => setIsExportOpen(true)} />
+          <ObsSetupHintCard onOpenObs={() => setIsObsOpen(true)} onOpenExport={() => setIsExportOpen(true)} />
         </div>
       </main>
       <ActionFooter
