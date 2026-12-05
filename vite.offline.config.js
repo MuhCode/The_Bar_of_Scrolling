@@ -12,23 +12,23 @@ const rootDir = fileURLToPath(new URL('.', import.meta.url));
  * Building each HTML entry separately lets vite-plugin-singlefile disable code splitting.
  */
 export function createOfflineViteConfig(target = 'editor') {
-  if (target !== 'editor' && target !== 'ticker') {
-    throw new Error(`Unknown offline build target "${target}". Expected "editor" or "ticker".`);
+  if (target !== 'editor' && target !== 'scrollbar') {
+    throw new Error(`Unknown offline build target "${target}". Expected "editor" or "scrollbar".`);
   }
 
-  const isTicker = target === 'ticker';
+  const isScrollBar = target === 'scrollbar';
 
   return {
     root: rootDir,
     base: './',
-    plugins: isTicker
+    plugins: isScrollBar
       ? [viteSingleFile(), externalTickerConfigPlugin()]
       : [react(), viteSingleFile()],
     build: {
       outDir: 'dist-offline',
       emptyOutDir: false,
       rollupOptions: {
-        input: resolve(rootDir, isTicker ? 'ticker.html' : 'index.html'),
+        input: resolve(rootDir, isScrollBar ? 'scrollbar.html' : 'index.html'),
       },
     },
   };

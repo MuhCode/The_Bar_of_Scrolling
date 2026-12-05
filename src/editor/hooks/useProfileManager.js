@@ -119,8 +119,31 @@ export function useProfileManager() {
 
   const postPush = useBroadcastSync(lastPushed);
   const isDirty = !areProfilesEqual(draftProfile, lastPushed);
+  const savedMatch = appState.profiles.find((p) => p.id === draftProfile.id);
+  const hasUnsavedChanges = !savedMatch || !areProfilesEqual(draftProfile, savedMatch);
   const applyTransition = useCallback((nextState, nextDraft) => {
     setAppState(nextState); setDraftProfile(nextDraft); saveAppState(nextState);
+    window?.desktopApi?.saveState?.(nextState)?.catch((err) => console.warn('[editor] desktop saveState failed:', err));
+  }, []);
+
+  useEffect(() => {
+    const api = window?.desktopApi;
+    if (!api?.loadState) return undefined;
+    let active = true;
+    api.loadState().then((bundle) => {
+      if (!active || !bundle?.appState) return;
+      const loadedActive =
+        bundle.appState.profiles.find((p) => p.id === bundle.appState.activeProfileId) ||
+        bundle.appState.profiles[0];
+      setAppState(bundle.appState);
+      setDraftProfile(loadedActive);
+      saveAppState(bundle.appState);
+      if (bundle.liveProfile) {
+        setLastPushed(bundle.liveProfile);
+        saveLiveProfile(bundle.liveProfile);
+      }
+    }).catch((err) => console.warn('[editor] desktop loadState failed:', err));
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -129,10 +152,18 @@ export function useProfileManager() {
     return () => clearTimeout(timer);
   }, [toastText]);
 
+  const handleSaveDraft = useCallback(() => {
+    const validated = validateProfile(draftProfile);
+    applyTransition(upsertProfileInState(appState, validated), validated);
+    setToastText('Draft Saved');
+  }, [applyTransition, appState, draftProfile]);
+
   const pushTargetLive = useCallback((target, baseState) => {
     const stamped = validateProfile({ ...target, updatedAt: Date.now() });
     applyTransition(upsertProfileInState(baseState, stamped), stamped);
-    setLastPushed(stamped); saveLiveProfile(stamped); postPush(stamped); setToastText('Live on Stream');
+    setLastPushed(stamped); saveLiveProfile(stamped); postPush(stamped);
+    window?.desktopApi?.pushLive?.(stamped)?.catch((err) => console.warn('[editor] desktop pushLive failed:', err));
+    setToastText('Live on Stream');
   }, [applyTransition, postPush]);
 
   const handlePushLive = useCallback(() => pushTargetLive(draftProfile, appState), [pushTargetLive, draftProfile, appState]);
@@ -141,6 +172,6 @@ export function useProfileManager() {
 
   return {
     appState, draftProfile, setDraftProfile, liveProfileId: lastPushed.id,
-    isDirty, toastText, handlePushLive, ...crud, ...nav,
+    isDirty, hasUnsavedChanges, toastText, handleSaveDraft, handlePushLive, ...crud, ...nav,
   };
 }

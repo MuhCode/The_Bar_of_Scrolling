@@ -58,7 +58,7 @@ export function PreviewBar({ draftProfile }) {
       <PreviewToolbar fontPx={draftProfile.font.sizePx} speed={draftProfile.speedPxPerSec} backdrop={backdrop} collapsed={collapsed} onBackdrop={setBackdrop} onToggleCollapse={() => setCollapsed((v) => !v)} />
       {!collapsed && (
         <div className={`preview-stage backdrop-${backdrop}`} style={{ height: `${stageHeight}px` }}>
-          <iframe ref={iframeRef} src="./ticker.html?preview=1" title="Live Ticker Preview" className="preview-iframe" onLoad={postDraft} />
+          <iframe ref={iframeRef} src="./scrollbar.html?preview=1" title="Live Scroll Bar Preview" className="preview-iframe" onLoad={postDraft} />
         </div>
       )}
     </section>

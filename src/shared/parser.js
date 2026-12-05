@@ -22,6 +22,15 @@ export function isSafeHttpUrl(url) {
   }
 }
 
+const SAFE_DATA_IMAGE_RE = /^data:image\/(png|jpeg|jpg|gif|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/i;
+
+export function isSafeEmoteSource(src) {
+  if (typeof src !== 'string') return false;
+  const trimmed = src.trim();
+  if (!trimmed) return false;
+  return isSafeHttpUrl(trimmed) || SAFE_DATA_IMAGE_RE.test(trimmed);
+}
+
 function appendPlainText(tokens, text) {
   if (text.length === 0) {
     return;
@@ -44,7 +53,7 @@ function matchEmoteToken(input, pos) {
   const alt = pipeIdx >= 0 ? rawPayload.slice(0, pipeIdx).trim() : '';
   const rawUrl = pipeIdx >= 0 ? rawPayload.slice(pipeIdx + 1).trim() : rawPayload.trim();
 
-  if (!isSafeHttpUrl(rawUrl)) {
+  if (!isSafeEmoteSource(rawUrl)) {
     return null;
   }
 
@@ -200,7 +209,7 @@ export function parseMessageTokens(input) {
 
 function createEmoteElement(token, doc) {
   const altText = typeof token.alt === 'string' ? token.alt : '';
-  if (!isSafeHttpUrl(token.value)) {
+  if (!isSafeEmoteSource(token.value)) {
     return doc.createTextNode(altText);
   }
 

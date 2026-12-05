@@ -1,21 +1,19 @@
-name: Deploy Pages & Offline Release ZIP
+name: CI & Windows Desktop Release
 
 on:
   push:
     branches: ['main']
     tags: ['v*']
+  pull_request:
+    branches: ['main']
   workflow_dispatch:
 
 concurrency:
-  group: 'pages-and-release-${{ github.ref }}'
+  group: 'ci-release-${{ github.ref }}'
   cancel-in-progress: true
 
 jobs:
-  build:
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
+  test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -33,78 +31,52 @@ jobs:
       - name: Run test suite
         run: npm test
 
-      - name: Build hosted web bundle
-        run: npm run build
-
-      - name: Build standalone offline bundle
-        run: npm run build:offline
-
-      - name: Package offline ZIP archive
-        run: |
-          cd dist-offline
-          zip -r ../The_Bar_of_Scrolling_Offline.zip .
-
-      - name: Upload offline ZIP artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: The_Bar_of_Scrolling_Offline
-          path: The_Bar_of_Scrolling_Offline.zip
-
-      - name: Configure GitHub Pages
-        if: github.ref == 'refs/heads/main'
-        uses: actions/configure-pages@v5
-
-      - name: Upload Pages artifact
-        if: github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist/
-
-  deploy-pages:
-    if: github.ref == 'refs/heads/main'
-    needs: build
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
-
-  publish-release-zip:
-    needs: build
+  build-windows:
+    needs: test
+    if: github.event_name != 'pull_request'
     permissions:
       contents: write
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download offline ZIP artifact
-        uses: actions/download-artifact@v4
+      - name: Setup Node.js LTS
+        uses: actions/setup-node@v4
         with:
-          name: The_Bar_of_Scrolling_Offline
+          node-version: 24
+          cache: 'npm'
 
-      - name: Publish or update GitHub Release ZIP
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Windows installer (.exe)
+        run: npm run dist:win
+
+      - name: Upload Windows build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: release/*.exe
+
+      - name: Publish GitHub Release assets
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            TAG="${GITHUB_REF_NAME}"
-            TITLE="The Bar of Scrolling ${TAG}"
-          else
-            TAG="offline-latest"
-            TITLE="Latest Offline Bundle (main)"
-          fi
-
-          NOTES="Zero-install offline bundle containing editor.html, ticker.html, config.js, Start-Offline-Live.bat (instant localhost Push Live), and obs-ticker-setup.lua (1-click OBS source creator)."
-
-          if gh release view "${TAG}" >/dev/null 2>&1; then
-            gh release upload "${TAG}" The_Bar_of_Scrolling_Offline.zip --clobber
-          else
-            gh release create "${TAG}" The_Bar_of_Scrolling_Offline.zip --title "${TITLE}" --notes "${NOTES}"
-          fi
+          if ("$env:GITHUB_REF".StartsWith("refs/tags/v")) {
+            $tag = $env:GITHUB_REF_NAME
+            $title = "The Bar of Scrolling $tag"
+          } else {
+            $tag = "desktop-latest"
+            $title = "Latest Windows Desktop Build (main)"
+          }
+          $notes = "100% offline Windows desktop app (1-click .exe installer) with 1-click OBS WebSocket auto-add, auto-updates, and local file:// ticker sync."
+          $files = Get-ChildItem -Path release -Include *.exe,*.yml,*.blockmap -File | ForEach-Object { $_.FullName }
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $files --clobber
+          } else {
+            gh release create $tag $files --title $title --notes $notes
+          }
+        shell: pwsh

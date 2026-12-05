@@ -1,7 +1,4 @@
-import { CURATED_GOOGLE_FONTS } from '../shared/schema.js';
 import { syncBarBorderElement } from './paintCss.js';
-
-export const GOOGLE_FONT_LINK_ID = 'obs-ticker-google-font';
 
 export function hexToRgba(hex, opacity) {
   const clean = typeof hex === 'string' ? hex.trim().replace(/^#/, '') : '000000';
@@ -22,34 +19,12 @@ export function hexToRgba(hex, opacity) {
   return `rgba(${r}, ${g}, ${b}, ${safeAlpha})`;
 }
 
-export function ensureGoogleFontLoaded(fontFamily, doc = document, onFontLoad = null) {
-  if (!doc || !doc.head || !CURATED_GOOGLE_FONTS.includes(fontFamily)) {
-    return;
-  }
-
-  const encodedFamily = encodeURIComponent(fontFamily).replace(/%20/g, '+');
-  const href = `https://fonts.googleapis.com/css?family=${encodedFamily}:300,400,500,600,700,800,900&display=swap`;
-
-  let linkEl = doc.getElementById(GOOGLE_FONT_LINK_ID);
-  if (!linkEl) {
-    linkEl = doc.createElement('link');
-    linkEl.id = GOOGLE_FONT_LINK_ID;
-    linkEl.rel = 'stylesheet';
-    doc.head.appendChild(linkEl);
-  }
-
-  if (linkEl.getAttribute('href') !== href) {
-    if (typeof onFontLoad === 'function') {
-      linkEl.addEventListener(
-        'load',
-        () => {
-          if (doc.fonts?.ready) doc.fonts.ready.then(onFontLoad);
-          else onFontLoad();
-        },
-        { once: true },
-      );
-    }
-    linkEl.setAttribute('href', href);
+export function ensureLocalFontsReady(doc = document, onFontLoad = null) {
+  if (typeof onFontLoad !== 'function' || !doc) return;
+  if (doc.fonts?.ready) {
+    doc.fonts.ready.then(onFontLoad);
+  } else {
+    onFontLoad();
   }
 }
 
@@ -64,7 +39,7 @@ export function applyProfileStylesToViewport(viewportEl, profile, onFontLoad = n
 
   style.setProperty(
     '--ticker-font-family',
-    `"${escapedFamily}", system-ui, -apple-system, sans-serif`,
+    `"${escapedFamily} Variable", "${escapedFamily}", system-ui, -apple-system, sans-serif`,
   );
   style.setProperty('--ticker-font-size', `${font.sizePx}px`);
   style.setProperty('--ticker-font-weight', String(font.weight));
@@ -82,7 +57,7 @@ export function applyProfileStylesToViewport(viewportEl, profile, onFontLoad = n
   style.borderRadius = `${background.borderRadiusPx}px`;
 
   syncBarBorderElement(viewportEl, barBorder);
-  ensureGoogleFontLoaded(font.family, viewportEl.ownerDocument, onFontLoad);
+  ensureLocalFontsReady(viewportEl.ownerDocument, onFontLoad);
 }
 
 export function measureElementWidth(el) {

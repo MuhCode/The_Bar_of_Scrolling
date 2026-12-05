@@ -7,7 +7,7 @@ import react from '@vitejs/plugin-react';
 const rootDir = fileURLToPath(new URL('.', import.meta.url));
 
 function resolveRollupInputs() {
-  const inputs = { ticker: resolve(rootDir, 'ticker.html') };
+  const inputs = { scrollbar: resolve(rootDir, 'scrollbar.html') };
   const editorHtml = resolve(rootDir, 'index.html');
   if (existsSync(editorHtml)) {
     inputs.main = editorHtml;
@@ -21,7 +21,7 @@ export function externalTickerConfigPlugin() {
     transformIndexHtml: {
       order: 'post',
       handler(html, ctx) {
-        if (!ctx.filename.endsWith('ticker.html')) {
+        if (!ctx.filename.endsWith('scrollbar.html')) {
           return html;
         }
         return html.replace(

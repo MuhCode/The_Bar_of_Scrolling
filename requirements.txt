@@ -1,8 +1,0 @@
-# The Bar of Scrolling — Python Requirements
-# ---------------------------------------------------------------------------
-# This project is a zero-backend JavaScript/Vite application (Vanilla JS
-# ticker overlay + React editor). Runtime and build dependencies are managed
-# via Node.js/npm (`package.json` in Phase 1).
-#
-# No third-party Python packages are required; any auxiliary local automation
-# uses the Python 3.12 standard library only.

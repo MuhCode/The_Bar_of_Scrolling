@@ -1,3 +1,4 @@
+import '../shared/fonts.css';
 import './ticker.css';
 import { validateProfile } from '../shared/schema.js';
 import {
@@ -8,6 +9,32 @@ import {
 import { TickerEngine } from './TickerEngine.js';
 
 export const SYNC_CHANNEL_NAME = 'obs-ticker-sync';
+export const CONFIG_POLL_INTERVAL_MS = 1500;
+
+export function startConfigPolling(engine, doc = document, win = window, intervalMs = CONFIG_POLL_INTERVAL_MS) {
+  if (!doc?.head || !win) return null;
+  let lastSeenUpdatedAt = Number(win.OBS_TICKER_CONFIG?.updatedAt) || 0;
+
+  const timer = win.setInterval(() => {
+    if (decodeProfileFromHash(win.location.hash)) return;
+    const script = doc.createElement('script');
+    script.src = `./config.js?t=${Date.now()}`;
+    script.onload = () => {
+      script.remove();
+      const cfg = win.OBS_TICKER_CONFIG;
+      if (!cfg || typeof cfg !== 'object') return;
+      const nextUpdatedAt = Number(cfg.updatedAt) || 0;
+      if (nextUpdatedAt > lastSeenUpdatedAt) {
+        lastSeenUpdatedAt = nextUpdatedAt;
+        engine.updateProfile(validateProfile(cfg));
+      }
+    };
+    script.onerror = () => script.remove();
+    doc.head.appendChild(script);
+  }, intervalMs);
+
+  return () => win.clearInterval(timer);
+}
 
 function isIframePreviewMode() {
   if (typeof window === 'undefined') return false;
@@ -96,6 +123,7 @@ export function bootTicker(doc = document) {
 
   if (!previewOnly) {
     connectBroadcastSync(engine);
+    startConfigPolling(engine, doc, doc.defaultView || window);
   }
   attachWindowSyncListeners(engine, previewOnly);
   engine.start();
