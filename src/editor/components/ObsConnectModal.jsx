@@ -87,9 +87,9 @@ export function ObsConnectModal({ onClose }) {
         <form className="modal-body" onSubmit={handleConnect}>
           <section className="modal-section">
             <h3 className="modal-section-title">Quick OBS Setup (Once)</h3>
-            <span className="field-hint">1. Open <strong>OBS Studio 28+</strong> and click <strong>Tools &rarr; WebSocket Server Settings</strong>.</span>
-            <span className="field-hint">2. Check <strong>Enable WebSocket server</strong> (default port <code className="readout-mono">4455</code>).</span>
-            <span className="field-hint">3. Click <strong>Add / Update Scroll Bar in OBS</strong> below—it adds a <code className="readout-mono">1920x80</code> Local File source to your current scene.</span>
+            <span className="field-hint">1. Open <strong>OBS Studio 28+</strong> and go to <strong>Tools &rarr; WebSocket Server Settings</strong>.</span>
+            <span className="field-hint">2. Turn on <strong>Enable WebSocket server</strong> (default port <code className="readout-mono">4455</code>).</span>
+            <span className="field-hint">3. Click <strong>Add / Update Scroll Bar in OBS</strong> below. It adds a <code className="readout-mono">1920x80</code> Local File source to your current scene (you can resize it anytime in OBS Properties—for example <code className="readout-mono">1280x60</code> for 720p, <code className="readout-mono">2560x100</code> for 1440p, or <code className="readout-mono">1920x160+</code> for extra-large text).</span>
             {autoHint && <span className="field-hint" style={{ color: 'var(--accent)' }}>{autoHint}</span>}
           </section>
 
