@@ -132,7 +132,7 @@ export function MessageList({ messages, randomizeMessages, defaultColor, onToggl
   const handleDrop = (to) => { if (dragIdx !== null) { onChangeMessages(reorderMessages(messages, dragIdx, to)); setDragIdx(null); } };
 
   const handleAdd = () => {
-    const fresh = createDefaultMessage('New ticker message', defaultColor);
+    const fresh = createDefaultMessage('New scroll bar message', defaultColor);
     onChangeMessages([...messages, fresh]);
     setInlineEditId(fresh.id);
   };

@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -5,21 +8,47 @@ import {
   OBS_SOURCE_NAME,
   OBS_SOURCE_WIDTH,
   buildObsBrowserSourceSettings,
-  upsertTickerSourceInObs,
+  detectObsWebSocketConfig,
+  upsertScrollBarSourceInObs,
 } from '../electron/obsConnector.js';
 import { ObsConnectModal } from '../src/editor/components/ObsConnectModal.jsx';
 
 describe('electron/obsConnector & ObsConnectModal', () => {
+  const tempDirs = [];
+
   afterEach(() => {
     cleanup();
     delete window.desktopApi;
+    while (tempDirs.length > 0) {
+      rmSync(tempDirs.pop(), { recursive: true, force: true });
+    }
+  });
+
+  it('detects OBS WebSocket config from APPDATA obs-studio folder', () => {
+    const root = mkdtempSync(join(tmpdir(), 'obs-cfg-'));
+    tempDirs.push(root);
+    const wsDir = join(root, 'obs-studio', 'plugin_config', 'obs-websocket');
+    mkdirSync(wsDir, { recursive: true });
+    writeFileSync(
+      join(wsDir, 'config.json'),
+      JSON.stringify({ server_enabled: true, server_port: 4457, auth_required: true, server_password: 'abc' }),
+      'utf8',
+    );
+
+    expect(detectObsWebSocketConfig(root)).toEqual({
+      detected: true,
+      enabled: true,
+      port: 4457,
+      authRequired: true,
+      password: 'abc',
+    });
   });
 
   it('builds 1920x80 local_file Browser Source settings', () => {
-    const settings = buildObsBrowserSourceSettings('C:\\AppData\\ticker.html');
+    const settings = buildObsBrowserSourceSettings('C:\\AppData\\scrollbar.html');
     expect(settings).toEqual({
       is_local_file: true,
-      local_file: 'C:\\AppData\\ticker.html',
+      local_file: 'C:\\AppData\\scrollbar.html',
       width: OBS_SOURCE_WIDTH,
       height: OBS_SOURCE_HEIGHT,
       shutdown: false,
@@ -40,9 +69,9 @@ describe('electron/obsConnector & ObsConnectModal', () => {
       }),
     };
 
-    const res = await upsertTickerSourceInObs({
+    const res = await upsertScrollBarSourceInObs({
       port: 4455,
-      tickerHtmlPath: 'C:\\AppData\\ticker.html',
+      scrollbarHtmlPath: 'C:\\AppData\\scrollbar.html',
       obsClient: mockObs,
     });
 
@@ -70,9 +99,9 @@ describe('electron/obsConnector & ObsConnectModal', () => {
       }),
     };
 
-    const res = await upsertTickerSourceInObs({
+    const res = await upsertScrollBarSourceInObs({
       port: 4455,
-      tickerHtmlPath: 'C:\\AppData\\ticker.html',
+      scrollbarHtmlPath: 'C:\\AppData\\scrollbar.html',
       obsClient: mockObs,
     });
 
@@ -92,8 +121,8 @@ describe('electron/obsConnector & ObsConnectModal', () => {
       disconnect: vi.fn().mockResolvedValue(undefined),
     };
 
-    const res = await upsertTickerSourceInObs({
-      tickerHtmlPath: 'C:\\AppData\\ticker.html',
+    const res = await upsertScrollBarSourceInObs({
+      scrollbarHtmlPath: 'C:\\AppData\\scrollbar.html',
       obsClient: mockObs,
     });
 
@@ -101,8 +130,9 @@ describe('electron/obsConnector & ObsConnectModal', () => {
     expect(res.error).toContain('Make sure OBS Studio is open');
   });
 
-  it('submits port/password through desktopApi.addToObs in ObsConnectModal', async () => {
+  it('auto-populates from getObsConfig and submits through desktopApi.addToObs', async () => {
     window.desktopApi = {
+      getObsConfig: vi.fn().mockResolvedValue({ port: 4459, password: 'auto', detected: true, obsEnabled: true }),
       addToObs: vi.fn().mockResolvedValue({
         ok: true,
         created: true,
@@ -112,12 +142,15 @@ describe('electron/obsConnector & ObsConnectModal', () => {
     };
 
     render(<ObsConnectModal onClose={vi.fn()} />);
-    fireEvent.change(screen.getByLabelText('OBS WebSocket Port'), { target: { value: '4456' } });
-    fireEvent.change(screen.getByLabelText('Server Password (if enabled)'), { target: { value: 'secret' } });
-    fireEvent.click(screen.getByRole('button', { name: /Add \/ Update Ticker in OBS/i }));
+    await waitFor(() => {
+      expect(screen.getByLabelText('OBS WebSocket Port').value).toBe('4459');
+      expect(screen.getByText(/Auto-detected your OBS WebSocket settings/i)).not.toBeNull();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Add \/ Update Scroll Bar in OBS/i }));
 
     await waitFor(() => {
-      expect(window.desktopApi.addToObs).toHaveBeenCalledWith({ port: 4456, password: 'secret' });
+      expect(window.desktopApi.addToObs).toHaveBeenCalledWith({ port: 4459, password: 'auto' });
       expect(screen.getByText(/Created "The Bar of Scrolling" \(1920x80\) in OBS scene "Gaming"/i)).not.toBeNull();
     });
   });

@@ -61,7 +61,7 @@ export function MessageSampleBox({ draftProfile, message, index }) {
       <SampleToolbar index={index} backdrop={backdrop} collapsed={collapsed} onBackdrop={setBackdrop} onToggleCollapse={() => setCollapsed((v) => !v)} />
       {!collapsed && (
         <div className={`preview-stage backdrop-${backdrop}`} style={{ height: `${stageHeight}px` }}>
-          <iframe ref={iframeRef} src="./ticker.html?preview=1" title={`Message ${index + 1} Loop Preview`} className="preview-iframe" onLoad={postSample} />
+          <iframe ref={iframeRef} src="./scrollbar.html?preview=1" title={`Message ${index + 1} Loop Preview`} className="preview-iframe" onLoad={postSample} />
         </div>
       )}
     </section>

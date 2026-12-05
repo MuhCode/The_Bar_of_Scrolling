@@ -28,8 +28,8 @@
     ],
     "extraResources": [
       {
-        "from": "dist-offline/ticker.html",
-        "to": "ticker.html"
+        "from": "dist-offline/scrollbar.html",
+        "to": "scrollbar.html"
       }
     ],
     "win": {
@@ -43,8 +43,10 @@
       ]
     },
     "nsis": {
-      "oneClick": true,
-      "perMachine": false
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "include": "build/installer.nsh"
     },
     "publish": [
       {

@@ -55,8 +55,8 @@ async function buildOfflineBundle() {
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
 
-  console.log('[build-offline] Building standalone ticker.html...');
-  await build({ configFile: false, ...createOfflineViteConfig('ticker') });
+  console.log('[build-offline] Building standalone scrollbar.html...');
+  await build({ configFile: false, ...createOfflineViteConfig('scrollbar') });
 
   console.log('[build-offline] Building standalone editor.html...');
   await build({ configFile: false, ...createOfflineViteConfig('editor') });
@@ -68,27 +68,27 @@ async function buildOfflineBundle() {
   }
   renameSync(builtIndexHtml, editorHtmlPath);
 
-  const tickerHtmlPath = resolve(outDir, 'ticker.html');
+  const scrollbarHtmlPath = resolve(outDir, 'scrollbar.html');
   const configJsPath = resolve(outDir, 'config.js');
   writeFileSync(configJsPath, generateConfigJsContent(createDefaultProfile('General')), 'utf8');
 
-  for (const filePath of [tickerHtmlPath, editorHtmlPath, configJsPath]) {
+  for (const filePath of [scrollbarHtmlPath, editorHtmlPath, configJsPath]) {
     if (!existsSync(filePath)) {
       throw new Error(`Missing expected offline artifact: ${filePath}`);
     }
   }
 
-  const tickerHtml = assertSelfContainedHtml(tickerHtmlPath, {
+  const scrollbarHtml = assertSelfContainedHtml(scrollbarHtmlPath, {
     allowedScriptSrcs: ['./config.js'],
   });
-  if (!tickerHtml.includes('<script src="./config.js"></script>')) {
-    throw new Error(`${tickerHtmlPath} is missing <script src="./config.js"></script>.`);
+  if (!scrollbarHtml.includes('<script src="./config.js"></script>')) {
+    throw new Error(`${scrollbarHtmlPath} is missing <script src="./config.js"></script>.`);
   }
 
   assertSelfContainedHtml(editorHtmlPath);
 
   console.log('[build-offline] Verified offline bundle artifacts:');
-  console.log(`  - dist-offline/ticker.html (${formatKb(tickerHtmlPath)})`);
+  console.log(`  - dist-offline/scrollbar.html (${formatKb(scrollbarHtmlPath)})`);
   console.log(`  - dist-offline/editor.html (${formatKb(editorHtmlPath)})`);
   console.log(`  - dist-offline/config.js   (${formatKb(configJsPath)})`);
 }

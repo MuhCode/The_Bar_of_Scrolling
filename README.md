@@ -28,7 +28,7 @@ Your profiles and OBS overlay files are stored safely in `%APPDATA%\The Bar of S
 2. Inside **The Bar of Scrolling**, click **Add to OBS**, enter your port (and password if enabled), and click **Add / Update Ticker in OBS**.
 3. Hit **Push Live** whenever you want your changes to slide into the stream overlay.
 
-*(Manual fallback: You can also add a **Browser Source** in OBS -> check **Local file** -> select `%APPDATA%\The Bar of Scrolling\ticker.html` at `1920` x `80`.)*
+*(Manual fallback: You can also add a **Browser Source** in OBS -> check **Local file** -> select `%APPDATA%\The Bar of Scrolling\scrollbar.html` at `1920` x `80`.)*
 
 ---
 
@@ -49,7 +49,7 @@ npm test
 # Build Vite bundles (dist/)
 npm run build
 
-# Build standalone single-file ticker & editor (dist-offline/)
+# Build standalone single-file scroll bar & editor (dist-offline/)
 npm run build:offline
 
 # Launch Electron desktop app locally (after npm run build && npm run build:offline)

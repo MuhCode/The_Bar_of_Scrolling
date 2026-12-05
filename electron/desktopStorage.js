@@ -7,8 +7,9 @@ export function resolveAppDataPaths(userDataDir) {
   return {
     dir: userDataDir,
     profilesPath: join(userDataDir, 'profiles.json'),
-    tickerHtmlPath: join(userDataDir, 'ticker.html'),
+    scrollbarHtmlPath: join(userDataDir, 'scrollbar.html'),
     configJsPath: join(userDataDir, 'config.js'),
+    obsSettingsPath: join(userDataDir, 'obs-settings.json'),
   };
 }
 
@@ -54,11 +55,34 @@ export function readLiveConfigFile(configJsPath) {
   }
 }
 
-export function ensureProvisioned(paths, bundledTickerHtmlPath) {
+export function readObsSettings(obsSettingsPath) {
+  if (!existsSync(obsSettingsPath)) return null;
+  try {
+    const parsed = JSON.parse(readFileSync(obsSettingsPath, 'utf8'));
+    if (!parsed || typeof parsed !== 'object') return null;
+    return {
+      port: Number(parsed.port) || 4455,
+      password: typeof parsed.password === 'string' ? parsed.password : '',
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function writeObsSettingsAtomic(obsSettingsPath, settings) {
+  const safe = {
+    port: Number(settings?.port) || 4455,
+    password: typeof settings?.password === 'string' ? settings.password : '',
+  };
+  writeAtomic(obsSettingsPath, `${JSON.stringify(safe, null, 2)}\n`);
+  return safe;
+}
+
+export function ensureProvisioned(paths, bundledScrollbarHtmlPath) {
   mkdirSync(paths.dir, { recursive: true });
 
-  if (bundledTickerHtmlPath && existsSync(bundledTickerHtmlPath)) {
-    copyFileSync(bundledTickerHtmlPath, paths.tickerHtmlPath);
+  if (bundledScrollbarHtmlPath && existsSync(bundledScrollbarHtmlPath)) {
+    copyFileSync(bundledScrollbarHtmlPath, paths.scrollbarHtmlPath);
   }
 
   let appState = readProfilesFile(paths.profilesPath);

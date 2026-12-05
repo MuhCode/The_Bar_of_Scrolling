@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import OBSWebSocket from 'obs-websocket-js';
 
 export const DEFAULT_OBS_PORT = 4455;
@@ -5,10 +7,28 @@ export const OBS_SOURCE_NAME = 'The Bar of Scrolling';
 export const OBS_SOURCE_WIDTH = 1920;
 export const OBS_SOURCE_HEIGHT = 80;
 
-export function buildObsBrowserSourceSettings(tickerHtmlPath) {
+export function detectObsWebSocketConfig(appDataRoot = process.env.APPDATA || '') {
+  if (!appDataRoot) return { detected: false };
+  const cfgPath = join(appDataRoot, 'obs-studio', 'plugin_config', 'obs-websocket', 'config.json');
+  if (!existsSync(cfgPath)) return { detected: false };
+  try {
+    const raw = JSON.parse(readFileSync(cfgPath, 'utf8'));
+    return {
+      detected: true,
+      enabled: Boolean(raw?.server_enabled),
+      port: Number(raw?.server_port) || DEFAULT_OBS_PORT,
+      authRequired: Boolean(raw?.auth_required),
+      password: typeof raw?.server_password === 'string' ? raw.server_password : '',
+    };
+  } catch {
+    return { detected: false };
+  }
+}
+
+export function buildObsBrowserSourceSettings(scrollbarHtmlPath) {
   return {
     is_local_file: true,
-    local_file: tickerHtmlPath,
+    local_file: scrollbarHtmlPath,
     width: OBS_SOURCE_WIDTH,
     height: OBS_SOURCE_HEIGHT,
     shutdown: false,
@@ -53,14 +73,14 @@ async function ensureSourceInScene(obs, sceneName, sourceName, inputSettings) {
   }
 }
 
-export async function upsertTickerSourceInObs({
+export async function upsertScrollBarSourceInObs({
   port = DEFAULT_OBS_PORT,
   password = '',
-  tickerHtmlPath,
+  scrollbarHtmlPath,
   obsClient = null,
 }) {
-  if (!tickerHtmlPath) {
-    return { ok: false, error: 'Missing local ticker.html path.' };
+  if (!scrollbarHtmlPath) {
+    return { ok: false, error: 'Missing local scrollbar.html path.' };
   }
 
   const obs = obsClient || new OBSWebSocket();
@@ -70,7 +90,7 @@ export async function upsertTickerSourceInObs({
   try {
     await obs.connect(url, password || undefined);
     const { currentProgramSceneName } = await obs.call('GetCurrentProgramScene');
-    const settings = buildObsBrowserSourceSettings(tickerHtmlPath);
+    const settings = buildObsBrowserSourceSettings(scrollbarHtmlPath);
     const created = await ensureSourceInScene(
       obs,
       currentProgramSceneName,

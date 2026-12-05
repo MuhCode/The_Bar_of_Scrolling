@@ -104,7 +104,7 @@ describe('ExportModal & Import Discrimination', () => {
 
     expect(parseImportedJsonPayload('{}', currentState)).toEqual({
       ok: false,
-      error: 'Unrecognized JSON format. Expected an OBS Ticker profile or backup file.',
+      error: 'Unrecognized JSON format. Expected a Scroll Bar profile or backup file.',
     });
     expect(parseImportedJsonPayload('{"unrelated": 123}', currentState).ok).toBe(false);
     expect(parseImportedJsonPayload('[]', currentState)).toEqual({

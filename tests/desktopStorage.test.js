@@ -5,9 +5,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   ensureProvisioned,
   readLiveConfigFile,
+  readObsSettings,
   readProfilesFile,
   resolveAppDataPaths,
   writeConfigJsAtomic,
+  writeObsSettingsAtomic,
   writeProfilesFileAtomic,
 } from '../electron/desktopStorage.js';
 import { createDefaultAppState, createDefaultProfile } from '../src/shared/schema.js';
@@ -27,23 +29,23 @@ describe('electron/desktopStorage', () => {
     }
   });
 
-  it('provisions ticker.html, profiles.json, and config.js into userData dir', () => {
+  it('provisions scrollbar.html, profiles.json, and config.js into userData dir', () => {
     const dir = makeTempDir();
-    const bundledTicker = join(dir, 'bundled-ticker.html');
-    writeFileSync(bundledTicker, '<html><body>ticker</body></html>', 'utf8');
+    const bundledScrollbar = join(dir, 'bundled-scrollbar.html');
+    writeFileSync(bundledScrollbar, '<html><body>scrollbar</body></html>', 'utf8');
 
     const appDataDir = join(dir, 'AppData');
     const paths = resolveAppDataPaths(appDataDir);
-    const { appState, liveProfile } = ensureProvisioned(paths, bundledTicker);
+    const { appState, liveProfile } = ensureProvisioned(paths, bundledScrollbar);
 
-    expect(readFileSync(paths.tickerHtmlPath, 'utf8')).toContain('ticker');
+    expect(readFileSync(paths.scrollbarHtmlPath, 'utf8')).toContain('scrollbar');
     expect(appState.profiles.length).toBeGreaterThanOrEqual(1);
     expect(liveProfile.id).toBe(appState.activeProfileId);
     expect(readProfilesFile(paths.profilesPath)?.activeProfileId).toBe(appState.activeProfileId);
     expect(readLiveConfigFile(paths.configJsPath)?.id).toBe(liveProfile.id);
   });
 
-  it('writes profiles.json and config.js atomically and reads them back', () => {
+  it('writes profiles.json, config.js, and obs-settings.json atomically and reads them back', () => {
     const dir = makeTempDir();
     const paths = resolveAppDataPaths(dir);
 
@@ -58,5 +60,8 @@ describe('electron/desktopStorage', () => {
     const readBack = readLiveConfigFile(paths.configJsPath);
     expect(readBack.name).toBe('Live Set');
     expect(readBack.updatedAt).toBe(999999);
+
+    writeObsSettingsAtomic(paths.obsSettingsPath, { port: 4458, password: 'pw' });
+    expect(readObsSettings(paths.obsSettingsPath)).toEqual({ port: 4458, password: 'pw' });
   });
 });

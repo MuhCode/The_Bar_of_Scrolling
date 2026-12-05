@@ -4,6 +4,7 @@ import { Tv, Wand2, X } from 'lucide-react';
 export function ObsConnectModal({ onClose }) {
   const [port, setPort] = useState('4455');
   const [password, setPassword] = useState('');
+  const [autoHint, setAutoHint] = useState('');
   const [isBusy, setIsBusy] = useState(false);
   const [status, setStatus] = useState(null);
 
@@ -14,6 +15,23 @@ export function ObsConnectModal({ onClose }) {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
+
+  useEffect(() => {
+    const api = window?.desktopApi;
+    if (!api?.getObsConfig) return undefined;
+    let active = true;
+    api.getObsConfig().then((cfg) => {
+      if (!active || !cfg) return;
+      if (cfg.port) setPort(String(cfg.port));
+      if (typeof cfg.password === 'string') setPassword(cfg.password);
+      if (cfg.detected && cfg.obsEnabled === false) {
+        setAutoHint('OBS WebSocket was detected on your PC but is currently disabled in OBS.');
+      } else if (cfg.detected) {
+        setAutoHint('Auto-detected your OBS WebSocket settings from this PC.');
+      }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   const handleConnect = async (e) => {
     e.preventDefault();
@@ -34,7 +52,7 @@ export function ObsConnectModal({ onClose }) {
           message: `${verb} "${res.sourceName}" (1920x80) in OBS scene "${res.sceneName}".`,
         });
       } else {
-        setStatus({ kind: 'err', message: res?.error || 'Failed to add source to OBS.' });
+        setStatus({ kind: 'err', message: res?.error || 'Failed to add scroll bar to OBS.' });
       }
     } catch (err) {
       setStatus({ kind: 'err', message: err?.message || 'Unexpected OBS connection error.' });
@@ -58,7 +76,7 @@ export function ObsConnectModal({ onClose }) {
           <h2 id="obs-connect-title" className="modal-title">
             <span className="field-row-tight">
               <Tv size={18} />
-              <span>Add Ticker to OBS (1-Click)</span>
+              <span>Add Scroll Bar to OBS (1-Click)</span>
             </span>
           </h2>
           <button type="button" className="btn btn-icon btn-sm" aria-label="Close" onClick={() => onClose?.()}>
@@ -71,7 +89,8 @@ export function ObsConnectModal({ onClose }) {
             <h3 className="modal-section-title">Quick OBS Setup (Once)</h3>
             <span className="field-hint">1. Open <strong>OBS Studio 28+</strong> and click <strong>Tools &rarr; WebSocket Server Settings</strong>.</span>
             <span className="field-hint">2. Check <strong>Enable WebSocket server</strong> (default port <code className="readout-mono">4455</code>).</span>
-            <span className="field-hint">3. Click <strong>Add / Update Ticker in OBS</strong> below—it adds a <code className="readout-mono">1920x80</code> Local File source to your current scene.</span>
+            <span className="field-hint">3. Click <strong>Add / Update Scroll Bar in OBS</strong> below—it adds a <code className="readout-mono">1920x80</code> Local File source to your current scene.</span>
+            {autoHint && <span className="field-hint" style={{ color: 'var(--accent)' }}>{autoHint}</span>}
           </section>
 
           <section className="modal-section">
@@ -93,10 +112,10 @@ export function ObsConnectModal({ onClose }) {
             )}
 
             <div className="field-row">
-              <span className="field-hint">Points OBS directly to your local <code className="readout-mono">ticker.html</code> file.</span>
+              <span className="field-hint">Points OBS directly to your local <code className="readout-mono">scrollbar.html</code> file.</span>
               <button type="submit" className="btn btn-primary" disabled={isBusy}>
                 <Wand2 size={16} />
-                <span>{isBusy ? 'Connecting...' : 'Add / Update Ticker in OBS'}</span>
+                <span>{isBusy ? 'Connecting...' : 'Add / Update Scroll Bar in OBS'}</span>
               </button>
             </div>
           </section>

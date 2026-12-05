@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('desktopApi', {
   pushLive: (profile) => ipcRenderer.invoke('desktop:push-live', profile),
   saveFileDialog: (defaultName, content) =>
     ipcRenderer.invoke('desktop:save-file-dialog', { defaultName, content }),
+  getObsConfig: () => ipcRenderer.invoke('desktop:get-obs-config'),
   addToObs: (options) => ipcRenderer.invoke('desktop:add-to-obs', options),
   checkForUpdates: () => ipcRenderer.invoke('desktop:check-updates'),
   downloadUpdate: () => ipcRenderer.invoke('desktop:download-update'),

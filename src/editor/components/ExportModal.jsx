@@ -61,7 +61,7 @@ export function parseImportedJsonPayload(rawJsonText, currentAppState) {
 
   return {
     ok: false,
-    error: 'Unrecognized JSON format. Expected an OBS Ticker profile or backup file.',
+    error: 'Unrecognized JSON format. Expected a Scroll Bar profile or backup file.',
   };
 }
 
@@ -182,7 +182,7 @@ function OfflineConfigSection({ onDownloadConfig }) {
   return (
     <section className="modal-section" aria-label="Offline Local Mode">
       <div className="modal-section-header">
-        <h3 className="modal-section-title">Offline Ticker Config (config.js)</h3>
+        <h3 className="modal-section-title">Offline Scroll Bar Config (config.js)</h3>
         <button type="button" className="btn btn-sm" onClick={onDownloadConfig}>
           <FileCode2 size={16} />
           <span>Download config.js</span>

@@ -5,12 +5,14 @@ import { BrowserWindow, Menu, app, dialog, ipcMain } from 'electron';
 import {
   ensureProvisioned,
   readLiveConfigFile,
+  readObsSettings,
   readProfilesFile,
   resolveAppDataPaths,
   writeConfigJsAtomic,
+  writeObsSettingsAtomic,
   writeProfilesFileAtomic,
 } from './desktopStorage.js';
-import { upsertTickerSourceInObs } from './obsConnector.js';
+import { detectObsWebSocketConfig, upsertScrollBarSourceInObs } from './obsConnector.js';
 import { setupAutoUpdater } from './updater.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -18,11 +20,11 @@ const rootDir = resolve(__dirname, '..');
 
 let mainWindow = null;
 
-function resolveBundledTickerPath() {
+function resolveBundledScrollbarPath() {
   const candidates = [
-    join(rootDir, 'dist-offline', 'ticker.html'),
-    join(process.resourcesPath || '', 'ticker.html'),
-    join(rootDir, 'dist', 'ticker.html'),
+    join(rootDir, 'dist-offline', 'scrollbar.html'),
+    join(process.resourcesPath || '', 'scrollbar.html'),
+    join(rootDir, 'dist', 'scrollbar.html'),
   ];
   return candidates.find((p) => p && existsSync(p)) || '';
 }
@@ -59,12 +61,30 @@ function registerIpcHandlers(paths) {
     return { canceled: false, filePath };
   });
 
-  ipcMain.handle('desktop:add-to-obs', (_event, options = {}) => {
-    return upsertTickerSourceInObs({
+  ipcMain.handle('desktop:get-obs-config', () => {
+    const saved = readObsSettings(paths.obsSettingsPath);
+    const detected = detectObsWebSocketConfig();
+    return {
+      port: saved?.port || detected.port || 4455,
+      password: saved?.password ?? detected.password ?? '',
+      detected: Boolean(detected.detected),
+      obsEnabled: detected.detected ? Boolean(detected.enabled) : null,
+    };
+  });
+
+  ipcMain.handle('desktop:add-to-obs', async (_event, options = {}) => {
+    const res = await upsertScrollBarSourceInObs({
       port: options.port,
       password: options.password,
-      tickerHtmlPath: paths.tickerHtmlPath,
+      scrollbarHtmlPath: paths.scrollbarHtmlPath,
     });
+    if (res?.ok) {
+      writeObsSettingsAtomic(paths.obsSettingsPath, {
+        port: options.port,
+        password: options.password,
+      });
+    }
+    return res;
   });
 }
 
@@ -121,7 +141,7 @@ app.setName('The Bar of Scrolling');
 
 app.whenReady().then(() => {
   const paths = resolveAppDataPaths(app.getPath('userData'));
-  ensureProvisioned(paths, resolveBundledTickerPath());
+  ensureProvisioned(paths, resolveBundledScrollbarPath());
   registerIpcHandlers(paths);
   setupAutoUpdater({ app, ipcMain, getMainWindow: () => mainWindow });
   createMainWindow();

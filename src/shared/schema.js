@@ -80,7 +80,7 @@ function createUniqueId(prefix) {
   return `${prefix}_${Date.now()}_${rand}`;
 }
 
-export function createDefaultMessage(text = 'New ticker message', fillHex = '#FFFFFF') {
+export function createDefaultMessage(text = 'New scroll bar message', fillHex = '#FFFFFF') {
   return {
     id: createUniqueId('msg'),
     text,
