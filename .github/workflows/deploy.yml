@@ -71,8 +71,8 @@ jobs:
             $tag = "desktop-latest"
             $title = "Latest Windows Desktop Build (main)"
           }
-          $notes = "100% offline Windows desktop app (1-click .exe installer) with 1-click OBS WebSocket auto-add, auto-updates, and local file:// ticker sync."
-          $files = Get-ChildItem -Path release -Include *.exe,*.yml,*.blockmap -File | ForEach-Object { $_.FullName }
+          $notes = "100% offline Windows desktop app (.exe installer) with 1-click OBS WebSocket auto-add, image/emote dividers, and local file:// scroll bar sync."
+          $files = Get-ChildItem -Path release -Include *.exe -File | ForEach-Object { $_.FullName }
           gh release view $tag 2>$null
           if ($LASTEXITCODE -eq 0) {
             gh release upload $tag $files --clobber

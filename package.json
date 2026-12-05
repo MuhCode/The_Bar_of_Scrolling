@@ -10,7 +10,7 @@
     "build": "vite build",
     "build:offline": "node scripts/build-offline.js",
     "electron:start": "electron .",
-    "dist:win": "npm run build && npm run build:offline && electron-builder --win",
+    "dist:win": "npm run build && npm run build:offline && electron-builder --win --publish never",
     "preview": "vite preview",
     "test": "vitest run"
   },
